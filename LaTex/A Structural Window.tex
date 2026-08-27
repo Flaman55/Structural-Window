@@ -1,0 +1,1639 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{microtype}
+\setlength{\emergencystretch}{3em}
+\usepackage{hyperref}
+\usepackage{enumerate}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{csquotes}
+
+% --- Theorem environments ---
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{plain}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{openestimate}[theorem]{Open Estimate}
+\newtheorem{citedfact}[theorem]{Cited Fact}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{claim}[theorem]{Claim}
+
+\usepackage[
+    backend=biber,
+    style=numeric,
+    sorting=none
+]{biblatex}
+\addbibresource{bibliography.bib}
+
+\geometry{margin=2.8cm}
+
+% --- Formalization cross-reference macros ---
+\newcommand{\lean}[1]{\textup{\texttt{#1}}}
+\newcommand{\Formal}[1]{\par\smallskip\noindent\emph{Formalization.} \begingroup\sloppy #1\par\endgroup\smallskip}
+\newcommand{\Open}[1]{\par\smallskip\noindent\emph{Status: open, measured, not proved.} #1\par\smallskip}
+\newcommand{\Cited}[1]{\par\smallskip\noindent\emph{Status: cited from the literature, not reproved.} #1\par\smallskip}
+\newcommand{\Estimate}[1]{\par\smallskip\noindent\emph{Status: illustrative estimate, error term
+not tracked --- informational only, not a formal claim.} #1\par\smallskip}
+
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta}
+
+\title[A Structural Window]{A Structural Window:\\
+Bertrand's Postulate, Legendre's Conjecture, the Baker--Harman--Pintz Frontier,\\
+and Goldbach's Conjecture as One Generative Sieve}
+\author{Artur Flamandzki}
+\thanks{Email address: \texttt{flamandzki.artur@gmail.com}}
+\date{\today}
+
+\begin{document}
+
+\begin{abstract}
+We present a single generative sieve --- one mathematical object, a triple of (prime base,
+window, window width) --- and show that four separate results in prime number theory are
+placements of that one object rather than four unrelated arguments. The base's own arithmetic
+supplies two distinct reaches: it is \emph{self-contained} (builds every composite from itself)
+up to $2P_{\max}$, and it \emph{decides primality} (void $\Leftrightarrow$ prime, by the
+least-prime-factor fact alone) throughout the much larger range up to $P_{\max}^2$. Bertrand's
+postulate \cite{bertrand1845,chebyshev1852} is the window that exactly fills the
+self-containment reach, and is closed here unconditionally and elementarily. Legendre's
+conjecture \cite{guy2004} is the \emph{same} window narrowed from the left to the algebraic
+square $(n^2,(n+1)^2]$, still inside the sieve's much larger determinism reach, and remains
+open. The Baker--Harman--Pintz frontier \cite{bakerharmanpintz2001}, sharpened by Li
+\cite{li2024} to exponent $0.52$, is a third window on the same principle as Legendre's, wider
+from the left; its certificate is cited from the literature, not reproved, and its addition
+narrows the sieve's open span to the exponent range $[0.5,0.52)$. Goldbach's
+conjecture \cite{goldbach1742} is not a fourth window of this multiplicative family at all: it
+is the identical base and sieve, queried differently --- not which positions \emph{survive}
+elimination, but which even positions are \emph{built} as a sum of two base elements --- on a
+window whose endpoints, $[2P_{\min},2P_{\max}]$, are themselves forced by the arithmetic of
+addition (the smallest and largest sums two base primes can form), not chosen. We reduce
+Goldbach's conjecture, on this window, to a single named, computationally measured but unproved
+estimate on the worst-case witness size, having proved unconditionally --- from an explicit,
+elementary Chebyshev--Sylvester bound requiring no Prime Number Theorem input --- the companion
+anchor-growth estimate the reduction originally needed. The
+entire development is machine-checked in Lean~4 / Mathlib \cite{leanprover2021,mathlib2020},
+with the four instances built as methods of one shared class rather than four independent
+formalizations; Bertrand's postulate in particular is given three independent closures, none
+derived from the others (\S\ref{sec:bertrand}).
+\end{abstract}
+
+\maketitle
+
+%======================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Four statements about primes in a moving interval are usually presented as four separate
+subjects. Bertrand's postulate, that $(n,2n]$ always contains a prime, has been a theorem since
+Chebyshev's 1852 proof \cite{chebyshev1852} of Bertrand's 1845 conjecture
+\cite{bertrand1845}. Legendre's conjecture, that $(n^2,(n+1)^2]$ always contains a prime, is one
+of Landau's four problems \cite{landau1912} and remains open \cite{guy2004}. The
+Baker--Harman--Pintz theorem \cite{bakerharmanpintz2001}, that $(x,x+x^\theta]$ contains a prime
+for all sufficiently large $x$ once $\theta>0.525$ --- sharpened by Li \cite{li2024} to
+$\theta\ge0.52$ --- is a deep analytic result about the distribution of primes, proved by
+zero-density estimates for the Riemann zeta function, with no relation to Bertrand's postulate
+usually drawn beyond the shared shape of the statement. Goldbach's conjecture, that every even
+integer $n\ge4$ is a sum of two primes \cite{goldbach1742}, is usually treated as an entirely
+different kind of problem: additive rather than multiplicative, with its own methods (the
+circle method, sieve theory) and its own obstruction (the parity problem
+\cite{selberg1949,halberstamrichert1974}) that Bertrand's postulate never encounters.
+
+This paper's claim concerns structure, not analytic technique: the first three statements are not
+merely similar in shape, they are the \emph{same} object, evaluated at three different settings of
+one parameter, and the fourth is the same object again, queried along a different axis. Making
+this claim precise requires isolating what the object actually is.
+
+A generative sieve is a triple: a \emph{base} (a complete run of consecutive primes,
+$\{2,\dots,P_{\max}\}$, no prime skipped), a \emph{window} (an interval where something is read
+off), and the window's \emph{width} (how far it extends from its anchor). The base is not a
+parameter chosen to make a particular theorem true: it has its own arithmetic, and that
+arithmetic forces two specific numbers, $2P_{\max}$ and $P_{\max}^2$, to be the natural edges of
+two different kinds of reach. Every window discussed in this paper sits inside one of these two
+reaches, and its exact shape is derived from where it sits, not assumed.
+
+\S\ref{sec:sieve} makes this precise: \S\ref{sec:selfcontainment} derives the reach
+$2P_{\max}$ from base self-containment (every composite in the window is built entirely from
+the base), and \S\ref{sec:determinism} derives the much larger reach $P_{\max}^2$ from the
+sieve's generative determinism (void $\Leftrightarrow$ prime), a strictly weaker requirement
+resting on nothing but the arithmetic fact that a composite has a factor $\le\sqrt{n}$.
+\S\ref{sec:multiplicative} places Bertrand, Legendre, and the Baker--Harman--Pintz/Li frontier
+as three windows inside the determinism reach, at decreasing width: Bertrand
+(\S\ref{sec:bertrand}) is the window that exactly fills the self-containment reach and is
+closed here unconditionally; Legendre (\S\ref{sec:legendre}) is the same window narrowed from
+the left to an algebraic square, left open, as it must be; the Baker--Harman--Pintz/Li instance
+(\S\ref{sec:bhp}) sits on the identical principle as Legendre's, at a window slightly wider
+from the left, closed only by citing the literature. \S\ref{sec:goldbach} turns to Goldbach:
+the same base and sieve, but the window is no longer a free choice narrowed for difficulty ---
+its endpoints $2P_{\min}$ and $2P_{\max}$ are forced outright by the arithmetic of two-term
+sums (the least and greatest values two base primes can add to), and the question asked of the
+window changes from \emph{survival} (is this position free of every base factor) to
+\emph{buildability} (is this even position a sum of two base elements). The whole development
+is machine-checked in Lean~4 against Mathlib \cite{leanprover2021,mathlib2020},
+built as one shared engine (\lean{StructuralWindow.Core}, \lean{StructuralWindow.Cascade}) with
+four instances reading from it as separate methods, not as four independent projects glued
+together after the fact.
+
+Throughout, $P$ or $P_{\max}$ denotes a prime scale, and $\mathcal{B}(P)=\{p\ \text{prime}:
+p\le P\}$ is the complete base of primes up to $P$ --- complete meaning no prime between
+$P_{\min}$ and $P_{\max}$ is omitted, the structural axiom on which every argument below
+depends (omitting one prime invalidates the primorial identity $\varphi(M)/M=\prod(1-1/p)$, on
+which every subsequent structural argument in this paper depends).
+
+%======================================================================
+\section{The generative sieve: base, window, width}
+\label{sec:sieve}
+
+\subsection{Two reaches, not one}
+\label{sec:selfcontainment}
+
+Fix a complete base $\mathcal{B}(P_{\max})$. Two different questions can be asked about how far
+this base's authority extends, and the two questions have two different answers.
+
+\begin{definition}[Coupled window]
+For an anchor $A$ and a width $W$, the \emph{window} is $(A,A+W]$. The \emph{active-covering
+base} of a window with top $T=A+W$ is the set of primes $p$ with $p^2\le T$.
+\end{definition}
+
+\Formal{\lean{coupledWindow}, \lean{activeBase} (\lean{StructuralWindow.Core}).}
+
+\begin{theorem}[Self-containment: composites in the window {$(P_{\max},2P_{\max}]$} are built from the base]
+\label{thm:selfcontain}
+Let $n\in(P_{\max},2P_{\max}]$ be composite. Then every prime factor of $n$ is $\le P_{\max}$.
+\end{theorem}
+
+\begin{proof}
+If $q\mid n$ is prime with $q>P_{\max}$, write $n=q\cdot m$; since $n$ is composite, $m\ge2$,
+so $n\ge2q>2P_{\max}$, contradicting $n\le2P_{\max}$.
+\end{proof}
+
+\Formal{\lean{window\_composite\_smooth} (\lean{StructuralWindow.Bertrand.Rings}).}
+
+This is a strong statement: not merely that $n$ has \emph{some} small factor, but that
+\emph{every} factor of $n$ lies in the base. It is also sharp --- the conclusion fails immediately
+past $2P_{\max}$, at $n=2\cdot\mathrm{nextprime}(P_{\max})$, whose factor
+$\mathrm{nextprime}(P_{\max})$ exceeds $P_{\max}$ --- and it is this sharpness, not a convention,
+that fixes $2P_{\max}$ as the edge of the base's self-contained range: a window narrower than
+$(P_{\max},2P_{\max}]$ leaves part of this range unused, and a window wider than it immediately
+requires a prime not contained in the base.
+
+\subsection{Generative determinism reaches further}
+\label{sec:determinism}
+
+A strictly weaker question --- not whether $n$ is entirely built from the base, but whether the
+base alone \emph{decides} whether $n$ is prime --- has a much larger reach, because it needs
+only the least prime factor, not every factor.
+
+\begin{definition}[Void]
+$n$ is a \emph{void} of the window $(A,A+W]$ if no prime in the active-covering base divides
+it: $\mathrm{isVoid}(A,W,n):=\forall p\in\mathrm{activeBase}(A+W),\ p\nmid n$.
+\end{definition}
+
+\Formal{\lean{isVoid}, \lean{windowHasVoid} (\lean{StructuralWindow.Core}).}
+
+\begin{theorem}[The one engine theorem: void $\Rightarrow$ prime]\label{thm:engine}
+If $n\in(A,A+W]$, $n>1$, and $n$ is a void, then $n$ is prime.
+\end{theorem}
+
+\begin{proof}
+If $n$ were composite, its least prime factor $q=\operatorname{minFac}(n)$ satisfies
+$q^2\le n\le A+W$ (since a composite $\le T$ has a least prime factor $\le\sqrt T$), so
+$q\in\mathrm{activeBase}(A+W)$ and $q\mid n$, contradicting voidness.
+\end{proof}
+
+\Formal{\lean{prime\_of\_isVoid} (\lean{StructuralWindow.Core}). This is the \emph{one} shared
+theorem behind every instance in this paper --- Bertrand's determinism, Legendre's, the
+Baker--Harman--Pintz/Li instance's, and (restated for a different query, \S\ref{sec:goldbach})
+the base fact underlying Goldbach's cascade. It places no restriction on the width $W$: the
+argument is purely arithmetic ($\operatorname{minFac}(n)\le\sqrt n$), and holds for
+\emph{any} window sitting inside the base's reach.}
+
+Because Theorem~\ref{thm:engine} needs only $\operatorname{minFac}(n)\le\sqrt{A+W}$, it holds
+all the way up to the point where $\sqrt{A+W}$ exceeds $P_{\max}$ itself --- that is, up to
+$A+W\approx P_{\max}^2$, a reach an entire order of magnitude larger than the self-containment
+reach of \S\ref{sec:selfcontainment}. The two reaches must not be conflated: self-containment
+($2P_{\max}$) says every factor of a composite is in the base; determinism ($P_{\max}^2$) says
+only that the \emph{least} factor is, which suffices to decide primality but not to guarantee
+every factor is small. Every window discussed in \S\ref{sec:multiplicative} sits inside the
+determinism reach; only Bertrand's own window (\S\ref{sec:bertrand}) coincides with the edge of
+the self-containment reach as well, and it is exactly this coincidence that makes Bertrand's
+postulate closable by elementary means where Legendre's is not.
+
+\subsection{The family, and the general law}
+\label{sec:family}
+
+Fixing the anchor $A$ and letting the width $W$ vary produces a one-parameter family of windows,
+all sitting inside the same determinism reach, all governed by the identical engine theorem.
+
+\begin{definition}[Width law, gap certificate, general law]
+A \emph{width law} is a function $L:\mathbb N\to\mathbb N$. $L$ satisfies the \emph{gap
+certificate} if $\mathrm{windowHasVoid}(A,L(A))$ holds for every $A\ge1$. The \emph{general
+law} states that $\mathrm{windowHasVoid}(A,W)$ holds for every anchor $A\ge2$ and every width
+$W$ with $2\lfloor\sqrt A\rfloor+1\le W\le A$.
+\end{definition}
+
+\Formal{\lean{WidthLaw}, \lean{GapCertificate}, \lean{GeneralLaw} (\lean{StructuralWindow.Core}).}
+
+The general law's width range is not arbitrary: its lower end, $2\lfloor\sqrt A\rfloor+1$, is
+exactly Legendre's width (\S\ref{sec:legendre}); its upper end, $A$, is exactly Bertrand's
+(\S\ref{sec:bertrand}). Every width law discussed in \S\ref{sec:multiplicative} is a member of
+this family, differing only in where, between these two ends, its width sits.
+
+\begin{theorem}[Windows widen safely inside the family]\label{thm:widenmono}
+For $W_1\le W_2\le A$, $\mathrm{windowHasVoid}(A,W_1)$ implies $\mathrm{windowHasVoid}(A,W_2)$.
+\end{theorem}
+
+\begin{proof}
+This is not free monotonicity of a fixed predicate: growing $W$ also grows the active-covering
+base ($p^2\le A+W$), so the void condition at $W_2$ is \emph{stronger}, not weaker, than at
+$W_1$. It holds anyway because the witness $n$ certified at $W_1$ is already forced prime by
+Theorem~\ref{thm:engine}, so the only prime that could newly threaten its void status as the
+base grows is $n$ itself --- and $n>A$ together with $W_2\le A$ forces $(A+1)^2\le n^2$ while
+$A+W_2\le2A<(A+1)^2$, so $n$ never re-enters its own active base.
+\end{proof}
+
+\Formal{\lean{windowHasVoid\_mono} (\lean{StructuralWindow.Core}).}
+
+Theorem~\ref{thm:widenmono} is the load-bearing fact behind every attempt, below, to push a
+single-width literature citation through the general law: a theorem proved at one exact width
+$W$ propagates for free to every wider window up to $A$, without needing to reprove anything
+about primes.
+
+%======================================================================
+\section{The multiplicative family: three windows, one law}
+\label{sec:multiplicative}
+
+Write the width as a power of the anchor, $W(A)\sim A^\theta$. Large $\theta$ (up to $1$) is a
+wide, slow-sliding window; small $\theta$ (down to $1/2$) is a narrow, fast-sliding one. The
+three instances below are, in this precise sense, three settings of $\theta$ on the same object.
+
+\subsection{Bertrand: the window filling the self-containment reach}
+\label{sec:bertrand}
+
+\begin{definition}[Bertrand's width law]
+$\mathrm{bertrandLaw}(A):=A$, the window $(A,2A]$.
+\end{definition}
+
+\Formal{\lean{bertrandLaw} (\lean{StructuralWindow.Legendre.WidthLaw}).}
+
+This is not an arbitrary choice of exponent $\theta=1$: by \S\ref{sec:selfcontainment}, $(A,2A]$
+is exactly the widest window the base $\mathcal B(A)$ is self-contained over. Bertrand's
+postulate is the sieve evaluated at the one width where the base's two reaches --- the
+self-containment edge and the determinism interior --- meet.
+
+\begin{theorem}[Bertrand's postulate, closed unconditionally]\label{thm:bertrand}
+For every $n>1$ there is a prime $p$ with $n<p\le2n$.
+\end{theorem}
+
+The closure is elementary throughout: the atom the postulate reduces to --- \emph{the base
+never covers its own window $(P_{\max},2P_{\max}]$ completely} --- is settled on the central
+binomial coefficient $C(2n,n)$. Writing $4^n=(1+1)^{2n}$ as the sum of the $2n+1$ binomial
+coefficients of order $2n$ gives the elementary lower bound $4^n\le(2n+1)\cdot C(2n,n)$; an
+empty window forces every prime factor of $C(2n,n)$ to be an \emph{old} source ($\le n$, by
+Theorem~\ref{thm:selfcontain}'s logic applied to the divisors of $(2n)!$), which forces the
+upper bound $C(2n,n)\le n\cdot(2n)^{\sqrt{2n}}\cdot4^{2n/3}$, reproved in-project from
+Legendre/Kummer and primorial primitives with \emph{no} import of Mathlib's own Bertrand
+theorem; the two bounds contradict for $n\ge512$, and a local computational oracle closes
+$2<n<512$.
+
+\Formal{\lean{bertrand\_chebyshev} (\lean{StructuralWindow.Bertrand.Main}); the reduction chain
+\lean{binomial\_contradiction} $\to$ \lean{dense\_sieve\_survivor} $\to$
+\lean{structural\_sieve\_survivor} $\to$ \lean{prime\_in\_window} $\to$
+\lean{bertrand\_chebyshev} is entirely zero-\texttt{sorry}, and the main theorem's import
+closure does \textbf{not} contain \lean{Mathlib.NumberTheory.Bertrand}.}
+
+Bertrand's window is also proved, independently, to be closed \emph{as a member of the general
+family} (\S\ref{sec:family}), by directly citing Mathlib's own Bertrand theorem rather than
+reproving it:
+
+\begin{theorem}[Bertrand's law, closed via the general family]\label{thm:bertrandfamily}
+$\mathrm{bertrandLaw}$ satisfies the gap certificate.
+\end{theorem}
+
+\Formal{\lean{gapCertificate\_bertrandLaw} (\lean{StructuralWindow.Legendre.WidthLaw}), citing
+\lean{Nat.exists\_prime\_lt\_and\_le\_two\_mul} directly.}
+
+Theorems~\ref{thm:bertrand} and~\ref{thm:bertrandfamily} are two independent, separately closed
+proofs of the same postulate --- one from scratch, one citing Mathlib --- and neither is built
+from the other, nor from a shared internal mechanism; see Remark~\ref{rem:redundancy} below,
+once a third closure (Theorem~\ref{thm:generallaw}) is also in view.
+
+\subsection{Chebyshev: the same exponent, a tighter constant}
+\label{sec:chebyshev}
+
+Every improvement in the literature that narrows the general law's width \emph{exponent} below
+$\theta=1$ --- from Hoheisel~\cite{hoheisel1930} in 1930 through Baker--Harman--Pintz/Li
+(\S\ref{sec:bhp}) --- goes through zero-density estimates for $\zeta(s)$; no purely elementary
+method is known to reach any exponent smaller than $1$ at all. This instance proves nothing at a
+smaller exponent. What it proves, elementarily and unconditionally, is a smaller \emph{constant}
+at the same exponent $\theta=1$ --- a second, independent, from-scratch narrowing of Bertrand's
+own window, sitting strictly \emph{underneath} it rather than reaching toward Legendre or BHP.
+
+\begin{definition}[The Chebyshev-tight width law]
+$\mathrm{chebyshevTightLaw}(A):=\lceil(19/21)\cdot A\rceil+100$.
+\end{definition}
+
+\Formal{\lean{chebyshevTightLaw} (\lean{StructuralWindow.Chebyshev.WidthLaw}).}
+
+\begin{theorem}[A genuine, tighter member of the family]\label{thm:chebyshevmember}
+$\mathrm{chebyshevTightLaw}(A)\le A$ for every $A$ past an explicit threshold.
+\end{theorem}
+
+\Formal{\lean{chebyshevTightLaw\_le\_self\_eventually} (\lean{StructuralWindow.Chebyshev.WidthLaw}),
+threshold $A\ge2000$: the $+100$ additive slack is generous, not tight, absorbing rounding in the
+proof below rather than reflecting a genuine necessity.}
+
+\begin{theorem}[Proved outright, not cited]\label{thm:chebyshevcert}
+$\mathrm{chebyshevTightLaw}$ satisfies the gap certificate past an explicit threshold: for $A$
+large enough, $(A,A+\mathrm{chebyshevTightLaw}(A)]$ contains a prime.
+\end{theorem}
+
+\Formal{\lean{exists\_prime\_chebyshevTight} (\lean{StructuralWindow.Chebyshev.WidthLaw}). The
+proof is a full, uncited chain: an explicit Chebyshev-type bound on $\theta(N)=\sum_{p\le N}\ln
+p$ (the same machinery \S\ref{sec:goldbach}'s cascade already uses, from
+\lean{PsiLowerBound.psi\_ge\_linear} and the crude $\theta(N)\le N\ln4$) gives a prime in
+$(21j,40j]$ for $j$ large (\lean{Goldbach.PrimeWindow.exists\_prime\_window}), generalized from
+anchors that are exact multiples of $21$ to every sufficiently large anchor $A$ via $j:=\lceil
+A/21\rceil$ --- the same rounding technique \lean{Goldbach.AnchorRatio.nextAnchor\_ge\_ratio}
+already uses for a different purpose, here absorbed into the width law's own $+100$ slack rather
+than a weaker ratio.}
+
+Theorem~\ref{thm:chebyshevcert} is not an improvement on Bertrand's postulate as a statement ---
+it asserts nothing Bertrand's own window did not already contain --- but it is an improvement on
+\emph{how tightly} the general law's top edge can be pinned down without leaving elementary
+methods: a second, independent, uncited proof that the family's width at $\theta=1$ is not rigid.
+
+\subsection{The generalized window family, and truncated arithmetic}
+\label{sec:genfamily}
+
+Bertrand's window is not only the extremal member of the multiplicative-width family of
+\S\ref{sec:multiplicative} (read at $\theta=1$); it is separately the tightest member of a
+second, orthogonal family, obtained by widening the \emph{multiplier} rather than the
+\emph{exponent}: fixing the base's ceiling $P_{\max}$ and letting the window's reach past it grow
+by a factor $P_{\min}$ instead of the fixed factor $2$.
+
+\begin{definition}[Generalized window]\label{def:genwindow}
+For $P_{\min}\ge2$, $gW(P_{\min},P_{\max}):=(P_{\max},P_{\min}\cdot P_{\max}]$. Bertrand's window
+is the case $P_{\min}=2$.
+\end{definition}
+
+\Formal{\lean{gwindow}, \lean{gwindowHasVoid} (\lean{StructuralWindow.Bertrand.Rings}); a void in
+$gW$ is coprimality with every prime $<P_{\max}$, exactly as for the window of
+\S\ref{sec:bertrand}, tested against the wider range.}
+
+\begin{proposition}[$P_{\min}=2$ recovers Bertrand's own window]\label{prop:genwindowtwo}
+$gW(2,P_{\max})=(P_{\max},2P_{\max}]$, and a void in $gW(2,P_{\max})$ is exactly a void in
+Bertrand's window.
+\end{proposition}
+
+\Formal{\lean{gwindow\_two\_eq\_window}, \lean{gwindowHasVoid\_two\_iff}
+(\lean{StructuralWindow.Bertrand.Rings}).}
+
+\begin{theorem}[Monotonicity: tight generates wide]\label{thm:genwindowmono}
+For $P_{\min}\le P_{\min}'$, $gW(P_{\min},P_{\max})\subseteq gW(P_{\min}',P_{\max})$; consequently
+a void in the tighter window is automatically a void in every wider one.
+\end{theorem}
+
+\Formal{\lean{gwindow\_subset}, \lean{gwindowHasVoid\_mono} (\lean{StructuralWindow.Bertrand.Rings}).}
+
+\begin{corollary}[Bertrand generates the whole family]\label{cor:genwindowbertrand}
+For every prime $P_{\max}>2$ and every $P_{\min}\ge2$, $gW(P_{\min},P_{\max})$ has a void.
+\end{corollary}
+
+\Formal{\lean{gwindowHasVoid\_of\_bertrand}, composing Theorem~\ref{thm:genwindowmono} with
+Theorem~\ref{thm:bertrand}'s own witness via Proposition~\ref{prop:genwindowtwo}
+(\lean{StructuralWindow.Bertrand.Rings}).}
+
+The witness underlying Corollary~\ref{cor:genwindowbertrand} is not merely a void: it is the
+concrete prime $q\in(P_{\max},2P_{\max}]$ that Theorem~\ref{thm:bertrand} already produces
+unconditionally, and since $2P_{\max}\le P_{\min}\cdot P_{\max}$ for every $P_{\min}\ge2$, that
+same $q$ lies inside $gW(P_{\min},P_{\max})$ for every wider member of the family, prime
+regardless of which base it is tested against. So the family in fact contains a genuine new
+prime at every $P_{\min}\ge2$, not only a sieve survivor --- but this upgrade from void to prime
+is recorded here as an immediate two-line consequence of \lean{prime\_in\_window}
+(\S\ref{sec:bertrand}) together with $2P_{\max}\le P_{\min}\cdot P_{\max}$, not as a separately
+named Lean theorem in the current development, since it adds no new atom beyond
+Theorem~\ref{thm:bertrand}'s own witness.
+
+Widening $P_{\min}$ is not free of structure in the other direction: self-containment
+(\S\ref{sec:selfcontainment}) holds \emph{only} at $P_{\min}=2$ --- every wider window already
+contains the trivial composite $2\cdot(P_{\max}+1)$, so it is never self-contained --- which is
+exactly why the tightest member of the family is also the hardest to close, and why Bertrand's
+postulate is not one instance among equals but the kernel the rest of the family is generated
+from. Independently, the family's \emph{wide} end is free for a different reason: once
+$P_{\min}\cdot P_{\max}$ reaches past the primorial of $P_{\max}+1$, a Euclid-style witness (a
+prime factor of the primorial-plus-one, necessarily outside the base) already lies inside the
+window, with no atom needed at all.
+
+\Formal{\lean{gwindowHasVoid\_of\_wide} (\lean{StructuralWindow.Bertrand.Rings}), citing the
+existence of a prime factor of the primorial-plus-one witness beyond $P_{\max}$.}
+
+\paragraph{Truncated arithmetic: the same reduction, restricted to the active-covering rings.}
+Only primes $p<P_{\max}$ with $p^2\le2P_{\max}$ can actually place a multiple inside Bertrand's
+window (Theorem~\ref{thm:engine}'s minFac argument); every wider prime's first multiple already exceeds $2P_{\max}$ and
+covers nothing. Restricting the base to exactly these \emph{active-covering} rings turns the
+void/prime dichotomy into a pure statement about gaps of a much sparser product.
+
+\begin{definition}[Truncated primorial]\label{def:truncprimorial}
+$M_{\mathrm{tr}}(P_k):=\prod_{p<P_k,\ p^2\le2P_k}p$.
+\end{definition}
+
+\Formal{\lean{truncPrimorial} (\lean{StructuralWindow.Bertrand.Rings}).}
+
+\begin{theorem}[Truncated determinism]\label{thm:truncdeterminism}
+Bertrand's window has a void iff $(P_k,2P_k]$ contains an $n$ coprime to $M_{\mathrm{tr}}(P_k)$.
+\end{theorem}
+
+\begin{proof}
+A number coprime to every prime $<P_k$ is in particular coprime to $M_{\mathrm{tr}}(P_k)$, its
+sub-product. Conversely, a composite $n$ coprime to $M_{\mathrm{tr}}(P_k)$ cannot have
+$n.\mathrm{minFac}^2\le2P_k$ (that would place $\mathrm{minFac}$ inside the truncated product),
+so by Theorem~\ref{thm:engine}'s own argument $n$ cannot be composite at all inside the window ---
+coprimality with the truncated product forces coprimality with the full base.
+\end{proof}
+
+\Formal{\lean{void\_iff\_coprime\_trunc}, \lean{windowHasVoid\_iff\_trunc\_coprime}
+(\lean{StructuralWindow.Bertrand.Rings}).}
+
+This reduces Bertrand entirely to a question about \emph{gaps} of the truncated base, with no
+primes and no counting left in it: if every run of $P_k$ consecutive integers contains a number
+coprime to $M_{\mathrm{tr}}(P_k)$ --- i.e.\ the Jacobsthal function satisfies
+$g(M_{\mathrm{tr}}(P_k))\le P_k$ --- the window has a void.
+
+\Formal{\lean{windowHasVoid\_of\_jacobsthal} (\lean{StructuralWindow.Bertrand.Rings}), via
+periodicity (\lean{coprime\_mod\_left}) from a single residue check.}
+
+The small-anchor staircase this closes unconditionally: base $\{2,3,5\}$ ($g(30)=6$) forces a
+void at every $P_k\in\{13,17,19,23\}$; base $\{2,3,5,7\}$ ($g(210)=10$) extends the staircase to
+$\{29,31,37,41,43,47,53,59\}$; base $\{2,3,5,7,11\}$ ($g(2310)=14$) to $\{61,67,71,73,79,83\}$ ---
+each closed by one gap law plus periodicity, not by checking the window itself. The margin
+between $g(M_{\mathrm{tr}})$ and $P_k$ grows with the base (empirically, OEIS A048670), but the
+\emph{general} inequality $g(M_{\mathrm{tr}}(P_k))\le P_k$ for all $P_k$ at once is exactly as
+hard as the atom Theorem~\ref{thm:bertrand} closes by the central binomial route above --- the
+gap-geometry route and the binomial route are two independent ways of settling the same kernel,
+neither reducing to the other.
+
+\Formal{\lean{jacobsthal\_thirty}, \lean{jacobsthal\_210}, \lean{windowHasVoid\_of\_trunc30},
+\lean{windowHasVoid\_17}, \lean{windowHasVoid\_19}, \lean{windowHasVoid\_23},
+\lean{windowHasVoid\_29}, \ldots, \lean{windowHasVoid\_83} (\lean{StructuralWindow.Bertrand.Rings}).}
+
+\paragraph{Truncated arithmetic for the whole family.} The same reduction generalizes to
+$gW(P_{\min},P_{\max})$ directly, restricting to the primes able to cover the \emph{wider}
+window.
+
+\begin{definition}[Family truncated primorial]\label{def:gtruncprimorial}
+$M_{\mathrm{tr}}(P_{\min},P_{\max}):=\prod_{p<P_{\max},\ p^2\le P_{\min}\cdot P_{\max}}p$.
+\end{definition}
+
+\Formal{\lean{gtruncPrimorial} (\lean{StructuralWindow.Bertrand.Rings}).}
+
+\begin{theorem}[Truncated determinism, generalized family]\label{thm:gtruncdeterminism}
+$gW(P_{\min},P_{\max})$ has a void iff it contains an $n$ coprime to
+$M_{\mathrm{tr}}(P_{\min},P_{\max})$.
+\end{theorem}
+
+\Formal{\lean{gvoid\_iff\_coprime\_trunc}, \lean{gwindowHasVoid\_iff\_trunc\_coprime}
+(\lean{StructuralWindow.Bertrand.Rings}); \lean{gwindowHasVoid\_of\_trunc\_gap} closes a family
+regime directly from a period-$M$ gap law, with no reference to the window's position.}
+
+A single gap law closes several $P_{\min}$ at once: $g(30)=6$ alone closes
+$gW(3,11)$, $gW(3,13)$, $gW(4,9)$, and $gW(5,7)$; $g(210)=10$ extends this to $gW(3,29)$ and
+$gW(3,37)$ --- the same base regime, read at several widths of the family simultaneously.
+
+\Formal{\lean{gwindowHasVoid\_3\_11}, \lean{gwindowHasVoid\_3\_13}, \lean{gwindowHasVoid\_4\_9},
+\lean{gwindowHasVoid\_5\_7}, \lean{gwindowHasVoid\_3\_29}, \lean{gwindowHasVoid\_3\_37}
+(\lean{StructuralWindow.Bertrand.Rings}).}
+
+\begin{remark}[The Jacobsthal constant of the family, and why $P_{\min}=2$ is the hard end]
+Writing $y=\sqrt{P_{\min}\cdot P_{\max}}$, the family atom is
+$g\bigl(\prod_{p\le y}p\bigr)\le(1-1/P_{\min})\cdot y^2$: at $P_{\min}=2$ the required constant is
+$1/2$, the tightest in the family; as $P_{\min}$ grows the constant relaxes toward $1$ ---
+exactly Iwaniec's order $g(M)\ll(\log M)^2$ becoming easier to meet, not harder. Descending
+$P_{\min}$ toward $2$ sharpens this constant from $1$ down to $1/2$; the kernel of the whole
+family sits at the bottom, not at an arbitrary point inside it.
+\end{remark}
+
+\begin{remark}[Truncated arithmetic does not transfer to the additive side: $P_{\min}$ is
+rigid]\label{rem:multvsadd}
+Goldbach's necessity zone admits no width family analogous to $gW(P_{\min},P_{\max})$:
+$P_{\min}=2$ is not the tightest member of an infinite family, it is the \emph{only} value for
+which the construction is populated at all, and the zone is accordingly the rigid
+$[4,P_{\max}+2]$ of \S\ref{sec:goldbachnecessity}, with no second free parameter beside
+$P_{\max}$. Truncating the base to primes $\ge P_{\min}$ for $P_{\min}>2$ leaves specific even
+numbers permanently uncovered: for $P_{\min}=7$, $n=16$ has no representation as a sum of two
+primes $\ge7$, for \emph{any} $P_{\max}$ --- its only two prime decompositions, $3+13$ and
+$5+11$, both require a prime the truncation has removed, and no enlargement of $P_{\max}$
+supplies a replacement, since neither missing summand can appear in a base bounded below by $7$.
+The same holds at every $P_{\min}\ge7$ checked computationally up to $P_{\max}=2003$
+($P_{\min}=13$: $n=28$; $P_{\min}=17$: $n=44$; $P_{\min}=23$: $n\in\{48,50,56\}$; $P_{\min}=43$:
+$n\in\{88,92,98\}$), each gap fixed and permanent once it first appears. The obstruction is
+structural: a given even number's Goldbach representations form a fixed, finite set, and
+truncating the base can delete every member of that set at once, with nothing analogous to the
+multiplicative side's active-covering-ring mechanism (\S\ref{sec:genfamily}) available to route
+around the loss.
+\end{remark}
+
+\subsection{Legendre: the same window, narrowed from the left}
+\label{sec:legendre}
+
+\begin{definition}[Legendre's width law]
+$\mathrm{legendreLaw}(A):=2\lfloor\sqrt A\rfloor+1$; at a square anchor $A=n^2$ this is exactly
+$2n+1$, the window $(n^2,(n+1)^2]$.
+\end{definition}
+
+\Formal{\lean{legendreLaw}, \lean{legendreLaw\_sq} (\lean{StructuralWindow.Legendre.WidthLaw});
+\lean{LegendreVoid}, \lean{LegendreConjecture} (\lean{StructuralWindow.Legendre.Legendre}).}
+
+Fixing the window's \emph{top} $T$ (hence the active-covering base, $\le\sqrt T$) makes the
+relationship to Bertrand exact rather than analogical: Bertrand's window at top $T$ is
+$(T/2,T]$; Legendre's is $(T-2\sqrt T,T]$ --- the identical right edge and the identical base,
+with only the left edge pushed in from $T/2$ to $T-2\sqrt T$. For $T>16$, Legendre's window is a
+proper subset of Bertrand's: it is the narrow right subinterval of the window Bertrand's postulate
+already forces a prime into, and asking whether that subinterval \emph{specifically} contains the
+prime is the entire content of the conjecture.
+
+\Formal{\lean{legendreWindow\_narrowed}, \lean{legendreWindow\_subset\_doubling}
+(\lean{StructuralWindow.Legendre.Reframing}); interval identities, machine-checked, asserting
+nothing beyond the reframing itself --- the question of localization inside the subinterval is
+not addressed by them, and is not intended to be.}
+
+Legendre's window sits comfortably inside the determinism reach of \S\ref{sec:determinism}
+(its top is $(n+1)^2\approx A$ at anchor $A=n^2$, well below $P_{\max}^2$ for the active base
+$\le\sqrt T\approx n$), so Theorem~\ref{thm:engine} applies to it exactly as it does to
+Bertrand's window: a void in Legendre's window is unconditionally a prime there. What
+Theorem~\ref{thm:engine} does \emph{not} supply, at this width, is existence of that void: the
+active-covering base at top $T$ has $\sim\sqrt T/\ln\sqrt T$ participating rings, dense enough
+against the narrow width $2\sqrt T$ to saturate, on average, $1-\prod_{p\le\sqrt T}(1-1/p)$ of
+the window (Mertens), leaving only a fractional expected margin --- and an averaged margin does
+not certify a void in \emph{every single} window.
+
+\begin{conjecture}[Legendre]\label{conj:legendre}
+$\mathrm{legendreLaw}$ satisfies the gap certificate; equivalently, for every $n\ge1$ there is a
+prime in $(n^2,(n+1)^2]$.
+\end{conjecture}
+
+\Open{Open. Not implied even by the Riemann Hypothesis, whose prime-gap consequences
+($O(\sqrt x\log x)$) exceed Legendre's width $2\sqrt x$. The small-anchor regime is
+machine-checked without exception: every window of width $g(M)$ (the Jacobsthal function of the
+active-ring product $M$) is forced to contain a void, decidably, for the anchors $3,5,7,11$
+(\lean{StructuralWindow.Legendre.SmallAnchors}), and concrete Legendre windows up to and past
+the historical Jacobsthal crossover at $n=42$ are verified directly by \lean{native\_decide}
+(\lean{StructuralWindow.Legendre.Legendre}). What remains open is the uniform statement over
+all $n$.}
+
+\begin{theorem}[The general law contains both ends]\label{thm:generallaw}
+The general law (\S\ref{sec:family}) implies both Bertrand's postulate and Legendre's
+conjecture, as its two extremal corollaries.
+\end{theorem}
+
+\Formal{\lean{bertrand\_of\_generalLaw}, \lean{legendreConjecture\_of\_generalLaw}
+(\lean{StructuralWindow.Legendre.GeneralLaw}). The general law itself remains open --- it
+contains its own narrowest member, Legendre's conjecture --- but Theorem~\ref{thm:generallaw}
+is unconditional: it isolates Legendre's open content as precisely the bottom edge of a family
+whose top edge is already closed (Theorem~\ref{thm:bertrandfamily}).}
+
+\begin{remark}[Independent closures, kept rather than merged]\label{rem:redundancy}
+Bertrand's postulate now has three separately checked closures: the self-contained binomial
+argument (Theorem~\ref{thm:bertrand}), the direct citation of Mathlib's Bertrand theorem
+(Theorem~\ref{thm:bertrandfamily}), and its appearance as the closed upper edge of the general
+law (Theorem~\ref{thm:generallaw}). None is derived from either of the others, and none is
+merged into a single argument; correspondingly, \lean{StructuralWindow.Bertrand}'s own window
+engine is kept unrepointed onto \lean{StructuralWindow.Core} (\S\ref{sec:sieve}), although the
+two mechanisms are provably equivalent. In a machine-checked development this redundancy serves
+a specific purpose: each closure is verified independently by the Lean kernel, so the
+postulate's correctness depends on at least one of several independent arguments being sound,
+rather than on a single argument together with confidence in the particular method it uses.
+\end{remark}
+
+\subsection{Hoheisel to Baker--Harman--Pintz/Li: one exponent-$\theta$ family, four independent citations}
+\label{sec:bhp}
+
+The general law's provable range is not confined to $\theta=1$. Every unconditional "prime in
+$(x,x+x^\theta]$ for all sufficiently large $x$" result in the literature is one point on the
+same one-parameter scale: Hoheisel~\cite{hoheisel1930} in 1930 ($\theta=32999/33000$), by the
+first zero-density argument of this kind ever proved; Ingham~\cite{ingham1937} in 1937
+($\theta=5/8$); Huxley~\cite{huxley1972} in 1972 ($\theta=7/12$); Baker, Harman, and
+Pintz~\cite{bakerharmanpintz2001} in 2001 ($\theta=0.525$); Li~\cite{li2024} in 2024
+($\theta=0.52$), the sharpest currently published. Rather than wiring in the sharpest of these by
+hand and treating the rest as history, this section extracts the shape they all share, so that
+each is an independent, machine-checked instance of the general law's own slot mechanism ---
+Theorem~\ref{thm:widenmono} run four times, on four historically separate citations, rather than
+once.
+
+\begin{definition}[The exponent-$\theta$ width law]\label{def:thetalaw}
+$\mathrm{law}(\theta,A):=\lceil A^\theta\rceil$.
+\end{definition}
+
+\Formal{\lean{law} (\lean{StructuralWindow.ShortInterval}).}
+
+\begin{theorem}[Elementary, for every $\theta\le1$]\label{thm:thetamember}
+$\mathrm{law}(\theta,A)\le A$ for every $A\ge1$ and $\theta\le1$; and $\mathrm{law}(\theta,A)\ge1$
+for every $A\ge1$ and $\theta\ge0$.
+\end{theorem}
+
+\begin{proof}
+$A^\theta\le A^1=A$ since $\theta\le1$ and $A\ge1$; and $A^\theta\ge1^\theta=1$ since $A\ge1$ and
+$\theta\ge0$.
+\end{proof}
+
+\Formal{\lean{law\_le\_self}, \lean{law\_pos} (\lean{StructuralWindow.ShortInterval}) --- one
+proof, valid for every exponent simultaneously, rather than a separate one-line argument repeated
+at each historical value.}
+
+\begin{citedfact}[The exponent-$\theta$ certificate]\label{fact:thetacert}
+For a given $\theta$, there exists $A_0$ such that $\mathrm{windowHasVoid}(A,\mathrm{law}(\theta,A))$
+holds for every $A\ge A_0$.
+\end{citedfact}
+
+\Formal{\lean{GapCertificate\_eventually} (\lean{StructuralWindow.ShortInterval}) --- a Prop
+parametrized by $\theta$; each row of Table~\ref{tab:thetafamily} instantiates it at one
+historical value, named and cited exactly as \lean{StructuralWindow.Goldbach.SmallWitness}
+names its own open estimate (\S\ref{sec:goldbach}): nothing beyond Theorem~\ref{thm:thetamember}
+is asserted as proved for any of them.}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lll}
+Author(s) & Year & Exponent $\theta$ \\\hline
+Hoheisel~\cite{hoheisel1930} & 1930 & $32999/33000\approx0.99997$ \\
+Ingham~\cite{ingham1937} & 1937 & $5/8=0.625$ \\
+Huxley~\cite{huxley1972} & 1972 & $7/12\approx0.5833$ \\
+Baker--Harman--Pintz~\cite{bakerharmanpintz2001} & 2001 & $0.525$ \\
+Li~\cite{li2024} & 2024 & $0.52$
+\end{tabular}
+\caption{Five points on Definition~\ref{def:thetalaw}'s one-parameter scale. Baker--Harman--Pintz
+and Li are the same width law at two successively sharpened exponents; the formalization uses
+Li's $0.52$ throughout and refers to the pair as ``BHP/Li''.}
+\label{tab:thetafamily}
+\end{table}
+
+\Formal{\lean{Hoheisel}, \lean{Ingham}, \lean{Huxley}, \lean{BHP.WidthLaw} --- four files, each a
+few lines: a named exponent, and Theorem~\ref{thm:thetamember} plus
+Fact~\ref{fact:thetacert} instantiated at it.}
+
+\begin{theorem}[The slot, tested at every exponent]\label{thm:thetaslot}
+If Fact~\ref{fact:thetacert} holds at exponent $\theta$, the general law holds on the sub-range
+$W\in[\mathrm{law}(\theta,A),A]$: for every such $A,W$, $\mathrm{windowHasVoid}(A,W)$.
+\end{theorem}
+
+\begin{proof}
+Immediate from Theorem~\ref{thm:widenmono} applied to the witness Fact~\ref{fact:thetacert}
+supplies at $W_1=\mathrm{law}(\theta,A)$.
+\end{proof}
+
+\Formal{\lean{generalLaw\_partial\_of\_certificate} (\lean{StructuralWindow.ShortInterval}); each
+historical instance gets this for free (\lean{generalLaw\_partial\_of\_hoheisel\_eventually} and
+its three siblings), with no new argument needed per citation. This is the mechanized test of
+whether the general law's slot accepts each citation uniformly, rather than only the single
+instance at which the bridge was first constructed: four independent runs of
+Theorem~\ref{thm:widenmono}, across the entire historical record from $\theta\approx1$ down to
+$0.52$, each verified separately.}
+
+Unlike Legendre's, none of these five instances has a clean algebraic anchor of its own ---
+Legendre is pinned to perfect squares by the identity $(n+1)^2-n^2=2n+1$, a coincidence of the
+width law with the anchor's own arithmetic that no power law $A^\theta$ for $\theta\ne1/2$
+shares. What plays that role instead is a chosen recursion, generalized once and instantiated
+five times:
+
+\begin{definition}[The exponent-$\theta$ anchor sequence]\label{def:thetaanchor}
+$\mathrm{nextAnchor}(\theta,A):=A+\mathrm{law}(\theta,A)$. $\mathrm{anchor}(\theta,0):=2$,
+$\mathrm{anchor}(\theta,k{+}1):=\mathrm{nextAnchor}(\theta,\mathrm{anchor}(\theta,k))$.
+\end{definition}
+
+\Formal{\lean{nextAnchor}, \lean{anchor} (\lean{StructuralWindow.ShortInterval}) --- built the
+same way as the cascade of \S\ref{sec:goldbachcascade}, but advancing by $\mathrm{law}(\theta,
+\cdot)$ itself instead of Bertrand's doubling step. Existence and strict growth
+(\lean{nextAnchor\_gt}, \lean{anchor\_lt\_succ}, \lean{anchor\_ge\_add\_two}) are unconditional,
+following from $\mathrm{law}$'s positivity alone --- an elementary fact about the width law's
+arithmetic, not a claim about primes and not dependent on Fact~\ref{fact:thetacert}. Each
+instance file supplies a named alias (\lean{hoheiselAnchor}, \lean{inghamAnchor},
+\lean{huxleyAnchor}, and \lean{BHP.Anchor.anchor}) and the corresponding
+\lean{exists\_step\_prime\_of\_*\_eventually} corollary, reading the cited certificate off along
+its own sequence rather than asserting it over all of $\mathbb N$ at once.}
+
+Strict growth alone --- with no requirement that the step size be large, only that it be
+positive, which $\mathrm{law}$'s positivity already guarantees at every $\theta\ge0$ --- is
+enough to certify that the sequence eventually clears whatever unspecified threshold $A_0$ a
+given citation requires, however many steps that takes; a narrower step only means more steps,
+not failure. Numerically, from anchor $2$: Hoheisel's sequence advances $2,4,8,16,32,64,\dots$,
+indistinguishable from Bertrand's own doubling to five significant steps; Ingham's and Huxley's
+advance $2,4,7,11,16,22,\dots$, identical to each other at this scale (their exponents differ by
+under $1/24$, a difference the sequence has not yet resolved by step $5$); BHP/Li's advances
+$2,4,7,10,14,18,\dots$, visibly the slowest --- exactly the ordering Table~\ref{tab:thetafamily}
+predicts, and in every case a strictly increasing, unbounded sequence of finite steps, never
+degenerate.
+
+Citing Fact~\ref{fact:thetacert} at BHP/Li's exponent closes the general law's width range
+$[0.52,1]$ without touching Legendre's end: the open frontier of the general law, with
+no proof of any kind --- elementary, structural, or cited from analytic number theory ---
+currently narrows from the full range $[0.5,1]$ down to $[0.5,0.52)$. Citing the weaker,
+historically earlier exponents adds nothing further to that narrowing --- each is strictly
+dominated by BHP/Li's own closure, by monotonicity of the exponent scale itself --- but each
+independently exercises Theorem~\ref{thm:thetaslot}'s bridge, and their sequences differ enough,
+numerically, to make Table~\ref{tab:thetafamily}'s ordering checkable rather than merely stated.
+
+\begin{remark}[Why the open range is not narrowed at scale by an exponent this close to $1/2$]
+\label{rem:crossover}
+The exponent gap between BHP/Li's $0.52$ and Legendre's own $0.5$ is only $0.02$ --- small enough
+that, at the numeric scale of any window constructed or checked to date, Legendre's width
+$2\sqrt A$ remains the larger of the two, despite Legendre's exponent being strictly smaller. In
+this precise sense, Legendre's conjecture is not merely unproved: no incremental sharpening of the
+currently known exponent, however small, changes which width is larger within any
+computationally reachable range. \S\ref{sec:goldbach}'s Goldbach witness data reaches a
+numerically analogous threshold independently, from the additive side.
+\end{remark}
+
+The two width curves cross where $2\sqrt A=A^\theta$; solving this explicitly, rather than
+quoting only the resulting scale, makes clear exactly how sensitive that scale is to $\theta$
+itself.
+
+\Estimate{Solving $2\sqrt A=A^\theta$ for $A$: writing both sides as powers of $A$,
+$2\cdot A^{1/2}=A^\theta$, so $2=A^{\theta-1/2}$, so $A=2^{1/(\theta-1/2)}$. This is the
+\emph{continuous} crossover --- it ignores Legendre's own floor and additive $+1$
+($\mathrm{legendreLaw}(A)=2\lfloor\sqrt A\rfloor+1$, not literally $2\sqrt A$) and the ceiling in
+$\mathrm{law}(\theta,A)=\lceil A^\theta\rceil$, both negligible once $A$ is large but not
+literally accounted for here. No error term for this approximation is derived or bounded
+anywhere in this paper; the values below are informational, illustrating scale, not a formal
+claim about the exact discrete crossover.}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrl}
+Result & $\theta$ & gap to $1/2$ & continuous crossover $A=2^{1/\text{gap}}$ \\\hline
+Hoheisel (1930) & $32999/33000$ & $0.49997$ & $\approx4$ \\
+Ingham (1937) & $5/8$ & $0.125$ & $=256$ \\
+Huxley (1972) & $7/12$ & $0.0833$ & $\approx4096$ \\
+Baker--Harman--Pintz (2001) & $0.525$ & $0.025$ & $\approx1.10\times10^{12}$ \\
+Li (2024) & $0.52$ & $0.02$ & $\approx1.13\times10^{15}$
+\end{tabular}
+\caption{The continuous crossover point, by the estimate above, for each exponent of
+Table~\ref{tab:thetafamily} against Legendre's own $\theta=1/2$. Baker--Harman--Pintz's original
+$2001$ exponent already crosses just past this project's own Goldbach computation reach
+($N\approx6\times10^{12}$, \S\ref{sec:goldbach}); Li's $2024$ sharpening --- a change in $\theta$
+of only $0.005$ --- pushes the crossover roughly a thousand times further still.}
+\label{tab:crossover}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[-{Latex[length=2mm]}] (0,0) -- (14.6,0) node[right] {\scriptsize $A$};
+\draw (0,0.08) -- (0,-0.08) node[below=2pt] {\scriptsize $10^{0}$};
+\draw (3.5,0.08) -- (3.5,-0.08) node[below=2pt] {\scriptsize $10^{4}$};
+\draw (7,0.08) -- (7,-0.08) node[below=2pt] {\scriptsize $10^{8}$};
+\draw (10.5,0.08) -- (10.5,-0.08) node[below=2pt] {\scriptsize $10^{12}$};
+\draw (14,0.08) -- (14,-0.08) node[below=2pt] {\scriptsize $10^{16}$};
+\filldraw (0.53,0) circle (1.6pt);
+\draw[dotted] (0.53,0) -- (0.53,0.9);
+\node[above,align=center,font=\scriptsize] at (0.53,0.9) {Hoheisel\\$A\approx4$};
+\filldraw (2.11,0) circle (1.6pt);
+\draw[dotted] (2.11,0) -- (2.11,1.6);
+\node[above,align=center,font=\scriptsize] at (2.11,1.6) {Ingham\\$A\approx256$};
+\filldraw (3.16,0) circle (1.6pt);
+\draw[dotted] (3.16,0) -- (3.16,0.9);
+\node[above,align=center,font=\scriptsize] at (3.16,0.9) {Huxley\\$A\approx4096$};
+\filldraw (10.54,0) circle (1.6pt);
+\draw[dotted] (10.54,0) -- (10.54,1.6);
+\node[above,align=center,font=\scriptsize] at (10.54,1.6) {BHP (2001)\\$A\approx1.10{\times}10^{12}$};
+\filldraw (13.17,0) circle (1.6pt);
+\draw[dotted] (13.17,0) -- (13.17,0.9);
+\node[above,align=center,font=\scriptsize] at (13.17,0.9) {Li (2024)\\$A\approx1.13{\times}10^{15}$};
+\draw[dashed,red!70!black] (11.18,-0.35) -- (11.18,0);
+\node[below,red!70!black,align=center,font=\scriptsize] at (11.18,-0.55) {Goldbach reach\\$N\approx6{\times}10^{12}$};
+\end{tikzpicture}
+\caption{Table~\ref{tab:crossover}'s continuous crossover points on a logarithmic axis in $A$.
+Hoheisel through Huxley cross almost immediately, well inside numerically trivial range; the two
+BHP-type exponents sit far to the right, and the gap between them --- a $0.005$ change in
+$\theta$ --- is itself larger, on this axis, than the distance from Hoheisel to Huxley. This is
+the same $2^{1/\text{gap}}$ sensitivity as Table~\ref{tab:crossover}, drawn rather than only
+tabulated. Illustrative only, per the estimate above.}
+\label{fig:crossover}
+\end{figure}
+
+\subsection{Theory in practice: sieve cost across the family}
+\label{sec:sievecost}
+
+The general law is not only an existence statement: once a width law is fixed, it is directly
+embeddable in the sieve mechanism of \S\ref{sec:sieve} as a runnable procedure --- sieve the
+active-covering base against the coupled window, and Theorem~\ref{thm:engine} certifies any
+survivor prime with no further test. A narrower width law is therefore not only a harder theorem
+to prove; it is also, mechanically, a cheaper sieve to run, since both the window and its active
+base shrink together. This is measurable directly, independently of the Lean development, by
+running the sieve itself.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{r|rr|rr|r}
+$A$ & work (Bertrand) & survivors & work (BHP/Li) & survivors & ratio \\\hline
+$10^3$    & 1{,}639      & 135     & 59      & 6   & $28\times$ \\
+$10^4$    & 18{,}797     & 1{,}033 & 218     & 13  & $86\times$ \\
+$10^5$    & 207{,}764    & 8{,}392 & 808     & 32  & $257\times$ \\
+$10^6$    & 2{,}244{,}664  & 70{,}435 & 2{,}891 & 100 & $776\times$ \\
+$10^7$    & 23{,}920{,}971 & 606{,}028 & 10{,}258 & 268 & $2332\times$
+\end{tabular}
+\caption{Sieve work (Eratosthenes-style marking operations inside the coupled window, against
+the active-covering base $\{p:p^2\le A+W\}$ of Definition~\ref{def:thetalaw}) at Bertrand's width
+$W=A$ versus BHP/Li's width $W=\lceil A^{0.52}\rceil$, at the same anchor $A$. The ratio is not
+constant: it grows with $A$, consistent with the two widths' work scaling roughly as $A$ and
+$A^{0.52}$ respectively (both up to the usual $\log\log$ sieve factor), i.e.\ a ratio of order
+$A^{0.48}$.}
+\label{tab:sievecost}
+\end{table}
+
+At $A=10^7$, BHP/Li's window is $2332$ times cheaper to sieve than Bertrand's own, while both are
+guaranteed --- one unconditionally, the other by citation --- to contain a prime. Extending BHP's
+window alone (Bertrand's own window at these anchors would itself require on the order of $A$
+marking operations, impractical to run for this paper) past the range of
+Table~\ref{tab:sievecost}: at $A=10^{12}$ the window has width only $1{,}737{,}801$ and the sieve
+needs $5{,}017{,}305$ marking operations, comfortably cheap, and still finds a survivor
+(first at $10^{12}+39$).
+
+Every survivor reported above --- $419$ of them across the five anchors of
+Table~\ref{tab:sievecost}, and every one found at the larger anchors up to $10^{12}$ --- was
+independently checked prime by a primality test outside this development entirely (not by
+appeal to the sieve or to Fact~\ref{fact:thetacert}); none failed. This independent check is
+what the experiment actually establishes: that Theorem~\ref{thm:engine}'s promise (void
+$\Rightarrow$ prime) holds exactly as stated at every anchor tried. Whether any specific tested
+anchor lies past the unknown threshold $A_0$ of Fact~\ref{fact:thetacert} itself is a separate
+question, not addressed by this experiment --- no source publishes that value (\S\ref{sec:bhp})
+--- but that question bears only on whether Fact~\ref{fact:thetacert} \emph{specifically} is the
+reason a given window has a void, not on whether it does: the sieve and the independent
+primality check settle that directly, at every anchor tried, regardless.
+(Reproducible: \texttt{python/window\_sieve\_experiment.py} in the accompanying repository; not
+part of the Lean development, an ordinary computation.)
+
+This completes the comparison across the family: Bertrand's own window (\S\ref{sec:bertrand}) is
+the \emph{expensive} extreme of the family, wide enough to require no citation at all, only the
+elementary atom. BHP/Li's is a cheap intermediate point, buying a $2000\times$ reduction in search
+cost at the price of relying on a deep, cited estimate. Past Bertrand, wider still, the cost
+reduces to zero: once a window's top passes the primorial of its base
+(\S\ref{sec:genfamily}, \lean{gwindowHasVoid\_of\_wide}), a witness
+requires no search at all, only a Euclid-style factor of the primorial-plus-one --- and the
+determinism reach itself (\S\ref{sec:determinism}) extends further still, all the way to
+$A+W\approx P_{\max}^2$, an order of magnitude past even that. The family's structure is
+therefore not a monotone progression from difficult to easy but a trade-off between window width
+and certificate depth, with the sieve cost of Table~\ref{tab:sievecost} its concrete, measurable
+form.
+
+\subsection{The square grid: exact at two points, approximate elsewhere, and why}
+\label{sec:squaregrid}
+
+\S\ref{sec:legendre} reframed Legendre against Bertrand by fixing the window's \emph{top} and
+narrowing the left edge. A second, independent reframing fixes the \emph{anchor} instead:
+Legendre's window already lives on the square grid natively, anchor $n^2$, top $(n+1)^2$: putting
+every other member of the family on that same grid --- anchor $k^2$, some real-valued square top
+--- makes the family's shared shape exact rather than analogical, and gives a single template to
+test every member against, including the ones the earlier top-fixing reframing does not reach
+(Hoheisel, Ingham, Huxley, BHP/Li).
+
+\begin{definition}[Square top]\label{def:sqtop}
+For a width law $W$, anchored at $k^2$, the \emph{square top} is the nonnegative real $m(k)$ with
+$m(k)^2=k^2+W(k^2)$.
+\end{definition}
+
+\Formal{\lean{sqTop}, \lean{sqTop\_sq} (\lean{StructuralWindow.ShortInterval}); the idealized,
+pre-$\lceil\cdot\rceil$ real-valued width, not yet the integer law the sieve actually runs on.}
+
+\begin{theorem}[The two exact endpoints]\label{thm:sqtopexact}
+At $\theta=1$ (Bertrand), the square top is $m(k)=k\sqrt2$ exactly; at Legendre's own literal law
+$2k+1$, the square top is $m(k)=k+1$ exactly. Neither carries a $\lceil\cdot\rceil$-rounding gap:
+both width laws were \emph{defined} to land exactly on a square --- $(k\sqrt2)^2=2k^2$ by
+definition of $\sqrt2$, and $(k+1)^2-k^2=2k+1$ by expansion.
+\end{theorem}
+
+\Formal{\lean{bertrandWindow\_sq}, \lean{bertrandTop\_sq}, \lean{bertrandWindow\_top\_eq\_sq},
+\lean{legendreTop\_sq}, \lean{legendre\_bertrand\_square\_grid\_comparison}
+(\lean{StructuralWindow.Legendre.\allowbreak SquareForm}); \lean{sqTop\_one}
+(\lean{StructuralWindow.\allowbreak ShortInterval}), confirming the general formula in
+Definition~\ref{def:sqtop} recovers Bertrand's independently-derived case by value, not merely by
+shape --- the check this whole generalization was staged on before being extended to the rest of
+the family.}
+
+Why only these two land exactly is not an artifact of the Lean encoding: it reflects what each
+result actually asserts. Bertrand's postulate and Legendre's conjecture are both claims about an
+\emph{exact} width law --- $n$ to $2n$, $n^2$ to $(n+1)^2$ --- so that formula is itself the
+object proved (or, for Legendre, conjectured). Hoheisel, Ingham, Huxley, and
+Baker--Harman--Pintz/Li instead proved an asymptotic \emph{existence} threshold: some $A_0$
+beyond which a prime exists in $(x,x+x^\theta]$, for a fixed $\theta$ that is never rounded to an
+integer or committed to as an exact closed form by the theorem itself. There is consequently no
+exact square top to recover for them; Definition~\ref{def:sqtop} still assigns each a
+well-defined real number, but it is the idealized real-valued width, not a closed integer formula
+the way $2k+1$ and $2k^2$ are.
+
+\Formal{\lean{hoheiselSqTop}, \lean{hoheiselSqTop\_sq} (\lean{StructuralWindow.Hoheisel});
+\lean{inghamSqTop}, \lean{inghamSqTop\_sq} (\lean{StructuralWindow.Ingham});
+\lean{huxleySqTop}, \lean{huxleySqTop\_sq} (\lean{StructuralWindow.Huxley});
+\lean{bhpSqTop}, \lean{bhpSqTop\_sq} (\lean{StructuralWindow.BHP.WidthLaw}), the last kept
+self-contained at the literal $0.52$ rather than routed through
+\lean{StructuralWindow.ShortInterval.sqTop}, the same intentional duplication
+\lean{bhpLaw} already keeps relative to \lean{ShortInterval.law} (\S\ref{sec:bhp}).}
+
+\begin{remark}[Persistence of failure as an empirical signal]\label{rem:persistfail}
+\S\ref{sec:sievecost}'s exact combinatorial sieve gives a numerical way to probe this asymmetry
+directly: at a fixed exponent, scan every anchor in a range and record whether the window
+$(A,A+W]$ ever comes up entirely empty --- no witness survives the active-covering base at all,
+i.e.\ \lean{windowHasVoid} fails outright, not merely unproved. At BHP/Li's own $\theta=0.52$ and
+at an uncited $\theta=0.49$, a dense scan of $A=2,\dots,60{,}000$ finds failures only at a
+handful of small anchors ($3$ and $5$ respectively, all with $A<120$), none recurring past that
+point --- the signature expected of a genuine but unpublished threshold $A_0$, exactly what
+\lean{BHP\_GapCertificate\_eventually} already asserts exists without pinning down a value. At an
+uncited $\theta=0.3$, the same scan finds $3{,}966$ failures out of $59{,}999$ anchors
+($6.6\%$), persisting to within the final $1\%$ of the range and including $1{,}981$ windows
+already $20$ or more wide --- a qualitatively different signature: not a threshold not yet
+reached, but failure that shows no sign of stopping anywhere the scan can see.
+\end{remark}
+
+\Estimate{Illustrative only: a finite scan to $A=60{,}000$ does not certify that failures do, or
+do not, stop recurring beyond it, at any of the three exponents; no error term or density bound is
+derived here. The distinction drawn is a difference in kind between two observed failure
+patterns, not a proof about either exponent. (Reproducible:
+\texttt{python/window\_sieve\_legendre\_experiment.py} in the accompanying repository; not part
+of the Lean development, an ordinary computation.)}
+
+\subsection{A closed square-form width for every exponent, and when it stays safe}
+\label{sec:squarelaw}
+
+Definition~\ref{def:sqtop}'s square top is a real number: useful to confirm the family's shared
+shape, but not itself a width that can be handed to the sieve. This subsection supplies a closed,
+integer-exact width law for every exponent at once, and then states precisely when it lies inside
+the range \S\ref{sec:sievecost}'s propagation lemma (\lean{windowHasVoid\_mono}) requires.
+
+\begin{definition}[Closed square-form width]\label{def:squarelaw}
+For a width law $\mathrm{law}_\theta$ anchored at $k^2$, $\mathrm{squareLaw}_\theta(k)$ is the
+width from $k^2$ up to the smallest perfect square strictly exceeding
+$k^2+\mathrm{law}_\theta(k^2)$.
+\end{definition}
+
+\Formal{\lean{squareLaw} (\lean{StructuralWindow.ShortInterval}).}
+
+\begin{theorem}[Never narrower than the cited width]\label{thm:squarelawsafe}
+$\mathrm{law}_\theta(k^2)\le\mathrm{squareLaw}_\theta(k)$ for every $\theta$ and $k$: rounding a
+top up to the next perfect square can only widen it.
+\end{theorem}
+
+\Formal{\lean{squareLaw\_top\_gt}, \lean{law\_le\_squareLaw} (\lean{StructuralWindow.ShortInterval}),
+via Mathlib's \lean{Nat.lt\_succ\_sqrt'}.}
+
+This gives Hoheisel, Ingham, Huxley, and BHP/Li a closed square-form window, wider than the cited
+bound by Theorem~\ref{thm:squarelawsafe} but never more than the single rounding step to the next
+perfect square, ready to sieve numerically alongside Legendre's and Bertrand's own exact forms
+(\texttt{python/window\_squarelaw\_experiment.py}). What Theorem~\ref{thm:squarelawsafe} does
+\emph{not} give is $\mathrm{squareLaw}_\theta(k)\le k^2$: the condition \lean{windowHasVoid\_mono}
+needs to transfer the citation onto this padded window. That inequality does not hold in general
+--- at Hoheisel's exponent ($\theta=32999/33000$, indistinguishable from Bertrand's $1$ at the
+precision this construction resolves) the padding exceeds $k^2$ at $k=100,1000,3000$, checked
+exhaustively --- and this is not evidence against Hoheisel's theorem: it is a finite-precision
+artifact of rounding a top that already sits almost exactly on the doubling boundary $2k^2$ up to
+the next perfect square.
+
+\begin{definition}[Rounding slack]\label{def:slack}
+$k^2$ itself sits exactly on the doubling boundary $2k^2$; the \emph{slack} at $k$,
+$\mathrm{squareLawSlack}(k)$, is the room between $k^2$ and the largest perfect square not
+exceeding $2k^2$ --- the most a width law's true top can add before the rounding of
+Definition~\ref{def:squarelaw} is forced to overshoot the anchor itself.
+\end{definition}
+
+\Formal{\lean{squareLawSlack} (\lean{StructuralWindow.ShortInterval}).}
+
+\begin{theorem}[The padding stays safe whenever the width fits the slack]\label{thm:slack}
+If $\mathrm{law}_\theta(k^2)<\mathrm{squareLawSlack}(k)$, then $\mathrm{squareLaw}_\theta(k)\le
+k^2$.
+\end{theorem}
+
+\Formal{\lean{squareLaw\_le\_self\_of\_lt\_slack} (\lean{StructuralWindow.ShortInterval}), proved
+entirely over $\mathbb N$ (\lean{Nat.sqrt\_lt'}, \lean{Nat.pow\_le\_pow\_left}) --- no real-analysis
+approximation, unconditional for every $\theta$. Checked against $1{,}199{,}988$ $(\theta,k)$ pairs
+before being proved, zero counterexamples (\texttt{window\_squarelaw\_experiment.py}'s slack
+check).}
+
+Theorem~\ref{thm:slack} makes precise the sense in which the anchor must lie within the resolution
+of the square grid: its hypothesis states exactly that the true width must fit inside the room
+available before rounding is forced past $k^2$. The theorem is deliberately conditional, not a
+replacement for the false inequality above, and its hypothesis is not monotone in $k$ at small
+$k$: for Hoheisel the hypothesis holds at the isolated value $k=169$, fails again at the
+neighboring values $k=100,168,170,\dots$, and holds for every $k$ thereafter only once
+$k\gtrsim5{,}000$ --- the same threshold found independently by scanning grid degree at fixed
+anchor magnitude (\S\ref{sec:squaregrid}'s companion script,
+\texttt{window\_grid\_degree\_experiment.py}) rather than fixed $k$. Agreement between these two
+independent numerical routes on the same threshold is evidence that the effect is a
+finite-precision limitation of the construction, rather than an artifact specific to one scan.
+
+\Estimate{The crossover itself --- \emph{how large} $k$ must be before the slack condition holds
+permanently, as a function of how close $\theta$ is to $1$ --- is not formalized here.
+Differentiating $\sqrt{k^2+k^{2\theta}}$ near $\theta=1-\varepsilon$ suggests the margin to the
+doubling boundary shrinks like $\varepsilon k\ln k$, giving a rough threshold
+$k\ln k\approx\sqrt2/\varepsilon$; checked against five exponents spanning three orders of
+magnitude in $\varepsilon$ (including Hoheisel's own), this predicts the empirical crossover to
+within a constant factor $\approx1.2$--$1.25\times$ throughout, not exactly. No error term is
+tracked and no Lean claim is made from it; Theorem~\ref{thm:slack} above is the only formally
+verified statement in this subsection. (Reproducible: the derivation and its numerical check are
+ordinary computation, not part of the Lean development.)}
+
+%======================================================================
+\section{Goldbach: the same sieve, a different query}
+\label{sec:goldbach}
+
+The three instances of \S\ref{sec:multiplicative} all ask the identical question of a window: do
+any positions \emph{survive} elimination by the base. Goldbach's conjecture is not a fourth
+survival question at a fourth width --- it is the same base and the same window mechanism,
+asked a structurally different question, on a window whose shape is forced by different
+arithmetic.
+
+\subsection{The window is forced, not chosen}
+\label{sec:goldbachwindow}
+
+A sum of two elements of the base $\mathcal B(P_{\max})=\{P_{\min}=2,\dots,P_{\max}\}$ has a
+smallest possible value, $P_{\min}+P_{\min}=2P_{\min}$, and a largest possible value,
+$P_{\max}+P_{\max}=2P_{\max}$. These are not modeling choices: they are the two extremes of
+what \emph{any} pair drawn from the base can sum to, so the window in which the base's sums can
+possibly land is exactly $[2P_{\min},2P_{\max}]=[4,2P_{\max}]$, forced outright by the
+arithmetic of addition over the base, in the same sense that $2P_{\max}$ was forced as the edge
+of multiplicative self-containment in \S\ref{sec:selfcontainment}.
+
+\begin{definition}[Buildable from a base]\label{def:buildablefrombase}
+$n$ is \emph{buildable from base $B$}, $\mathrm{buildableFromBase}(B,n)$, if $n=p+q$ for primes
+$p,q$ with $p\le B$.
+\end{definition}
+
+\Formal{\lean{buildableFromBase} (\lean{StructuralWindow.Core}) --- the additive readout,
+anchored in the identical shared engine as \lean{isVoid}/\lean{windowHasVoid}: not a different
+sieve, a different query against the same base.}
+
+The arithmetic law governing the window's upper edge is the same identity that fixes
+$2P_{\max}$ on the multiplicative side, read additively: to build a given even $n$ as $p+q$ with
+$p\le q$ requires a base reaching at least to $q=n-p\ge n/2$, so the base $\mathcal B(P_{\max})$
+can build $n$ at all only once $P_{\max}\ge n/2$ --- i.e.\ only once $n\le2P_{\max}$, exactly the
+window's forced right edge. The question the window asks is accordingly not ``is $n$ prime''
+but ``can every even $n$ in $[4,2P_{\max}]$ be written as a sum of two primes from
+$\mathcal B(P_{\max})$'' --- buildability of the whole window from the base, not survival of
+any single position within it.
+
+\subsection{Necessity, not existence: a free lower certificate}
+\label{sec:goldbachnecessity}
+
+Theorem~\ref{thm:selfcontain} (multiplicative self-containment) is a statement about
+\emph{existence}: every composite $n\le2P_{\max}$ \emph{has} a factorization, unconditionally
+(the fundamental theorem of arithmetic), and the theorem's content is that this guaranteed
+factorization never leaves the base. Addition has no such free existence guarantee to piggyback
+on --- whether $n=p+q$ has \emph{any} solution at all is exactly Goldbach's question, not a
+settled fact prior to it. What survives from the multiplicative argument is only its
+\emph{necessity} half, and it survives intact, by the same one-line mechanism:
+
+\begin{definition}[Additively self-contained]\label{def:additiveselfcontained}
+$n$ is \emph{additively self-contained} in base $B$, $\mathrm{additiveSelfContained}(B,n)$, if
+$n=p+q$ for primes $p,q$ with \emph{both} $p\le B$ and $q\le B$ --- the two-sided strengthening
+of $\mathrm{buildableFromBase}(B,n)$ (Definition~\ref{def:buildablefrombase}, which bounds only
+the smaller summand).
+\end{definition}
+
+\Formal{\lean{additiveSelfContained} (\lean{StructuralWindow.Goldbach.SelfContainment}).}
+
+\begin{theorem}[Necessity bound for additive self-containment]\label{thm:additiveselfcontained}
+If $n\le B+2$ and $n$ has some representation as a sum of two primes, that representation
+satisfies $\mathrm{additiveSelfContained}(B,n)$.
+\end{theorem}
+
+\begin{proof}
+Let $n=p+q$ with $p,q$ prime. Since every prime is $\ge2$, $n=p+q\ge p+2$, so $p\le n-2\le B$;
+symmetrically $q\le B$.
+\end{proof}
+
+\Formal{\lean{additiveSelfContained\_of\_hasGoldbachRep} (\lean{StructuralWindow.Goldbach.SelfContainment}),
+proved unconditionally, zero \texttt{sorry}, zero \lean{native\_decide} --- three lines, mirroring
+Theorem~\ref{thm:selfcontain}'s proof exactly: there, a factor $q>P_{\max}$ forces $n\ge2q>2P_{\max}$
+via the smallest possible \emph{cofactor} ($m\ge2$); here, a summand $q>B$ forces $n\ge q+2>B+2$
+via the smallest possible \emph{prime} ($q\ge2$). The same mechanism, transposed from
+multiplication's cofactor to addition's own additive identity element among the primes.}
+
+This is a different theorem from the window-covering statement of
+\S\ref{sec:goldbachwindow} (\lean{windowCovered}), not a restatement of it at a different
+constant. Window-covering is an \emph{existence} claim on the much wider range $[4,2P_{\max}]$
+--- every even $n$ there is a sum of two primes from $\mathcal B(P_{\max})$ --- checked by
+\lean{native\_decide} on concrete finite ranges, never proved in general (that would be
+Goldbach's conjecture itself). Theorem~\ref{thm:additiveselfcontained} is a \emph{necessity}
+claim on the narrower range $[4,B+2]$, proved for free, with no search and no appeal to any
+unproved density estimate. The
+two bounds are not interchangeable: coverage extends well past $B+2$ in practice (an
+empirical check across several $P_{\max}$ found $87$--$99\%$ of the range $(B+2,2P_{\max}]$
+still covered, with the first true coverage gap appearing only just under $2P_{\max}$), so
+$B+2$ could not replace $2P_{\max}$ as a coverage bound without discarding most of what
+coverage actually holds --- it answers a different, cheaper question instead.
+
+The bound $B+2$ is sharp: for $B=3$ (base $\{2,3\}$, whose largest reachable two-sided sum is
+$3+3=6$), $n=8$ has a Goldbach representation ($3+5$), but no representation of $8$ satisfies
+$\mathrm{additiveSelfContained}(3,8)$ --- and $8>B+2=5$, exactly past the point where the
+guarantee ends.
+
+\subsection{The cascade, and constructibility}
+\label{sec:goldbachcascade}
+
+The base is not fixed once; it grows through the identical cascade used throughout this paper.
+
+\begin{definition}[Cascade]
+$\mathrm{nextAnchor}(P_{\max})$ is the largest prime in $(P_{\max},2P_{\max}]$ (never empty, by
+Theorem~\ref{thm:bertrand}). $\mathrm{anchor}(0):=2$,
+$\mathrm{anchor}(k{+}1):=\mathrm{nextAnchor}(\mathrm{anchor}(k))$,
+$\mathrm{top}(k):=2\cdot\mathrm{anchor}(k)$.
+\end{definition}
+
+\Formal{\lean{nextAnchor}, \lean{anchor}, \lean{top} (\lean{StructuralWindow.Cascade}) --- the
+one forward-running generator every instance in this paper reads from; monotonicity and
+unboundedness (\lean{anchor\_lt\_succ}, \lean{exists\_step\_containing}) are proved
+unconditionally from Bertrand's postulate alone, with nothing borrowed from any instance-specific
+material.}
+
+\begin{definition}[Cascade old-base sufficiency]
+For every step $k$ and every even $n$ with $\mathrm{top}(k)<n\le\mathrm{top}(k{+}1)$, $n$ is
+buildable from base $\mathrm{top}(k)$.
+\end{definition}
+
+\Formal{\lean{CascadeOldBaseSufficiency} (\lean{StructuralWindow.Cascade}); the additive readout
+of the shared cascade, verified computationally without exception up to $N=3{,}000{,}000$
+(excluding only the starting point $n=4$) and not proved --- weaker than
+$\mathrm{SmallWitness}$ below and stated primarily as the pivot from counting to
+constructibility.}
+
+This constructibility framing is the corrected object of proof, replacing an initial, mistaken
+attempt to reuse the multiplicative machinery's counting approach directly: asking \emph{how many}
+representations $n$ has (the margin $\mathrm{repCount}(n)$) inherits the parity problem in full
+force, since it is a density statement about a two-variable multiplicative condition, and every
+classical unconditional sieve approach to such a count is structurally blind to the parity of
+the number of prime factors \cite{selberg1949,halberstamrichert1974}. Asking instead what can be
+\emph{built} from an already-certified base collapses the two-variable density question to a
+one-variable existence question --- does the base reach far enough --- which is exactly the
+shape of question the multiplicative mechanism of \S\ref{sec:sieve} already answers.
+
+\subsection{The reduction to a single remaining estimate}
+\label{sec:goldbachwitness}
+
+Constructibility from the previous cascade step supplies a witness no better, as a search space,
+than the trivial linear bound. The decisive sharpening is that the worst-case witness does not,
+empirically, grow proportionally to the base at all.
+
+\begin{openestimate}[Small witness]\label{est:smallwitness}
+There exist $C,k>0$ such that every even $n\ge4$ has a representation $n=p+q$ with
+$p\le C\cdot(\log n)^k$.
+\end{openestimate}
+
+\Formal{\lean{SmallWitness} (\lean{StructuralWindow.Goldbach.SmallWitness});
+\lean{goldbach\_of\_smallWitness} proved unconditionally. This is the additive analogue of
+$\operatorname{minFac}(n)\le\sqrt n$ (Theorem~\ref{thm:engine}'s arithmetic core) --- but,
+unlike that fact, not yet an elementary arithmetic identity: it is, at present, a computational
+observation (cascade base $\approx81.6\times10^6$, exponent $k\approx2.3$--$2.7$, not yet
+stabilized precisely).}
+
+A direct attack on Open Estimate~\ref{est:smallwitness} via a Brun--Titchmarsh-type sieve was
+attempted and found to fail exactly at the parity problem (an unconditional lower sieve of
+dimension 2 needs threshold exponent $s>{\sim}4.8$; a controllable leak needs $s<{\sim}2.1$ ---
+the thresholds do not meet, computed at $n=10^6$). It is instead derived from two independent,
+individually sharper estimates via a moving-ceiling argument adapted from an unrelated
+convergence proof about nested radicals in a sibling project (a fixed ceiling fails on an unbounded
+sequence; a ceiling moving with the recursion's own depth, anchored by Bertrand's postulate,
+closes where a flat bound does not):
+
+\begin{openestimate}[Witness step bound]\label{est:stepbound}
+There exist $D,d>0$ such that for every cascade step $k$ and every even $n$ with
+$\mathrm{top}(k)<n\le\mathrm{top}(k{+}1)$, $n=p+q$ with $p\le D\cdot(k{+}1)^d$.
+\end{openestimate}
+
+\Formal{\lean{WitnessStepBound} (\lean{StructuralWindow.Goldbach.MovingCeiling}). Measured:
+degree $d\approx2$, constant $D\approx3$, no exception to $k=26$.}
+
+The bridge from Open Estimate~\ref{est:stepbound} to Open Estimate~\ref{est:smallwitness} also
+needs anchor growth, and was originally stated against the literal rate matching Bertrand's own
+window ratio:
+
+\begin{openestimate}[Anchor doubling rate]\label{est:doubling}
+There exists $c>0$ such that $\mathrm{anchor}(k)\ge c\cdot2^k$ for every $k$.
+\end{openestimate}
+
+This rate is not achievable by the elementary route taken below: the anchor ratio
+$\mathrm{anchor}(k{+}1)/\mathrm{anchor}(k)$ is \emph{measured} to converge to exactly $2.000$
+from $k\sim16$, but no \emph{fixed}, finite Chebyshev--Sylvester-style scheme (however refined)
+can certify a ratio of literally $2$: such a scheme always yields some fixed $r<2$, and
+$r^k/2^k\to0$ for every such $r$ no matter how close to $2$. Certifying rate $2$ itself needs
+Prime Number Theorem strength (the largest prime below $2x$ asymptotically close to $2x$) or an
+explicit prime-gap theorem, and Mathlib, at the pin used throughout, has neither --- verified
+directly against the library's source, at the pinned commit and at the current development head,
+where no Prime-Number-Theorem-shaped file exists.
+
+Open Estimate~\ref{est:doubling} is accordingly left open as literally stated, but the bridge
+itself needs less than it asks for: inspecting its proof shows the rate is used only to bound
+$r\cdot\mathrm{anchor}(k)\le2\cdot\mathrm{anchor}(k)$, which holds for \emph{any} fixed $r\le2$,
+not $r=2$ specifically. Generalizing the target accordingly:
+
+\begin{definition}[Anchor geometric rate]\label{def:geomrate}
+For $r>1$, $\mathrm{anchor}$ has geometric rate $r$ if there exists $c>0$ with
+$\mathrm{anchor}(k)\ge c\cdot r^k$ for every $k$.
+\end{definition}
+
+\Formal{\lean{AnchorGeometricRate} (\lean{StructuralWindow.Goldbach.MovingCeiling}), a
+one-real-parameter generalization of \lean{AnchorDoublingRate} (its $r=2$ case, left in the file,
+unused, as the literal statement not attained by the elementary route below).}
+
+\begin{theorem}[Moving-ceiling bridge, generalized]\label{thm:bridge}
+For any fixed $1<r\le2$, Open Estimate~\ref{est:stepbound} together with geometric rate $r$
+(Definition~\ref{def:geomrate}) implies Open Estimate~\ref{est:smallwitness}.
+\end{theorem}
+
+\Formal{\lean{smallWitness\_of\_stepBound\_and\_geometricRate}, fully proved, zero
+\texttt{sorry} --- the same ordinary real analysis on $\mathrm{Real.log}$ as the original,
+$r=2$-specific bridge, with the one rate-dependent step isolated to a single
+inequality. This is the paper's central additive reduction: it converts one opaque estimate into
+two independent, narrower propositions, one of which (\S\ref{sec:goldbachprogress}) is then
+closed outright.}
+
+\subsection{Unconditional closure of the anchor-growth estimate}
+\label{sec:goldbachprogress}
+
+Definition~\ref{def:geomrate} is closed outright, for an explicit $r$, by an elementary
+Chebyshev--Sylvester argument --- the same style of argument Bertrand's postulate itself admits
+(\S\ref{sec:bertrand}), pushed one step further into a genuine density estimate rather than a
+single-window survival fact.
+
+Write $\vartheta(N)=\sum_{p\le N}\log p$ (Chebyshev's prime-weighted count) and
+$\psi(N)=\sum_{p^m\le N}\log p$ (its prime-power completion, expressible via
+$\Lambda=\mathrm{ArithmeticFunction.vonMangoldt}$ and the divisor-sum identity
+$\sum_{k=1}^N\psi(N/k)=\log(N!)$). Explicit two-sided Stirling bounds on $\log(N!)$, reused
+directly from Mathlib's own \lean{Stirling.lean}, combined with the Chebyshev--Sylvester weighting
+scheme $\nu_2=\delta_1-\delta_2-2\delta_3+\delta_6$ (the same device Chebyshev used to bound
+$\pi(x)$ without the Prime Number Theorem) give an explicit linear lower bound
+
+\begin{theorem}[Explicit Chebyshev lower bound]\label{thm:psilower}
+$\psi(N)\ge A\cdot N-O(\log N)$, where $A=\tfrac13\log2+\tfrac12\log3\approx0.7803$.
+\end{theorem}
+
+\Formal{\lean{PsiLowerBound.\allowbreak psi\_ge\_linear} (\lean{StructuralWindow.Goldbach.\allowbreak PsiLowerBound}),
+proved unconditionally from Mathlib's Stirling bounds and the scheme's numeric margin
+(\lean{native\_decide} on a bounded integer inequality), zero PNT input.}
+
+and a prime-power correction $\psi(N)-\vartheta(N)\le\sqrt N\log N$ (\lean{PrimePowerGap}, so a
+jump in $\psi$ forces a genuine new prime, not merely a higher power of an old one) together yield
+
+\begin{theorem}[Prime window at ratio $21/20$]\label{thm:primewindow}
+There exists $j_0$ such that for every $j\ge j_0$, the interval $(21j,40j]$ contains a prime.
+\end{theorem}
+
+\Formal{\lean{exists\_prime\_window} (\lean{StructuralWindow.Goldbach.PrimeWindow}): combines
+Theorem~\ref{thm:psilower} with the prime-power correction, an explicit Chebyshev-margin constant
+$40A-21\log4>0$ (checked by \lean{native\_decide} on $3^{60}>2^{86}$), and
+$\log x/\sqrt x\to0$ (via Mathlib's \lean{isLittleO\_log\_rpow\_atTop}) to force
+$\vartheta(21j)<\vartheta(40j)$ for $j$ large, hence a prime strictly between.}
+
+The window $(21j,40j]$ is stated against a free variable $j$, not against the cascade's own
+window $(P,2P]$; converting one into the other, and the finitely many small exceptions, closes
+Definition~\ref{def:geomrate} completely:
+
+\begin{theorem}[Anchor geometric rate, closed]\label{thm:geomclosed}
+There exists $r$ with $1<r\le2$ such that $\mathrm{anchor}$ has geometric rate $r$
+(Definition~\ref{def:geomrate}). Explicitly, $r=41/40$.
+\end{theorem}
+
+\Formal{\lean{anchorGeometricRate\_\allowbreak exists} (\lean{StructuralWindow.Goldbach.\allowbreak AnchorGeometric}).
+\lean{AnchorRatio.nextAnchor\_ge\_ratio} first converts Theorem~\ref{thm:primewindow}'s
+$j$-indexed statement into a $P$-indexed one about the cascade's own $\mathrm{nextAnchor}$, via
+$j:=\lfloor P/20\rfloor$ and a slightly smaller ratio ($41/40$ in place of the sharper $21/20$) to
+absorb the $O(1)$ floor-division deficit once $P$ exceeds an explicit threshold. This only
+controls steps once $\mathrm{anchor}(k)$ has crossed that threshold; \lean{AnchorGeometric.lean}
+closes the finitely many earlier steps by induction (geometric growth from the threshold step
+onward) and a \lean{Finset.inf'} minimum over the finitely many ratios below it, supplying a
+single global constant $c$ valid at every step. Proved unconditionally, zero \texttt{sorry}, no
+Prime Number Theorem or explicit prime-gap citation anywhere in the chain.}
+
+Composing Theorem~\ref{thm:geomclosed} with the generalized bridge (Theorem~\ref{thm:bridge}, at
+$r=41/40$) reduces Open Estimate~\ref{est:smallwitness} to Open Estimate~\ref{est:stepbound}
+alone:
+
+\Formal{\lean{smallWitness\_of\_\allowbreak stepBound} (\lean{StructuralWindow.Goldbach.\allowbreak AnchorGeometric}):
+\texttt{WitnessStepBound → SmallWitness}, fully proved, zero \texttt{sorry}. Open
+Estimate~\ref{est:doubling} (literal rate $2$) is left as stated --- still open, and, by the
+argument above, out of reach of this elementary route specifically --- but is no longer needed:
+the reduction chain's only remaining open content is Open Estimate~\ref{est:stepbound}.}
+
+An independent, strictly weaker precursor to Theorem~\ref{thm:geomclosed} predates the
+$\nu_2$-scheme route above and is retained independently of it, resting on different
+input (Bertrand's postulate together with Erd\H os's elementary proof that $\sum1/p$ diverges
+\cite{euler1737,aignerziegler1998}, rather than the Chebyshev--Sylvester weighting scheme): a
+growing squarefree modulus $\mathrm{modulus}(m)=\prod_{p<m}p$ has totient density $\to0$ (via
+$1-x\le e^{-x}$ and the divergence of $\sum1/p$), and feeding this into Mathlib's unconditional
+Legendre-sieve bound on the prime-counting function yields
+$\mathrm{anchor}(k)/k\to\infty$ (\lean{anchorSuperlinear},
+\lean{StructuralWindow.Goldbach.AnchorGrowth}, zero \texttt{sorry}, no
+\lean{native\_decide}) --- a qualitative statement with no explicit rate, superseded in strength
+by Theorem~\ref{thm:geomclosed} but left in place as a second, independently-grounded witness
+that the cascade's anchors do grow.
+
+\subsection{An elementary residue mechanism, and its limits}
+\label{sec:goldbachmodular}
+
+Mining the cascade's own witness data directly (not the literature) for structural regularity in
+the size of the least witness turned up a sharp, statistically overwhelming asymmetry by residue
+class: at $N=2\times10^7$, the mean detrended $\log$-witness for $n\equiv0\pmod3$ differs from
+$n\equiv1,2\pmod3$ by an amount hundreds of standard errors from zero. The mechanism behind it is
+entirely elementary and generalizes past $L=3$ to any prime:
+
+\begin{theorem}[Modular witness exclusion]\label{thm:modwitness}
+Let $L$ be prime, $p+q=n$, $p\equiv n\pmod L$, and $q>L$. Then $q$ is not prime.
+\end{theorem}
+
+\Formal{\lean{not\_prime\_of\_modL\_forced} (\lean{StructuralWindow.Goldbach.\allowbreak WitnessModular}):
+$p\equiv n\pmod L$ forces $n-p\equiv0\pmod L$, so once $q=n-p$ exceeds $L$ it is divisible by, and
+strictly greater than, $L$ --- composite. Zero analytic input; the $L=3$ case
+(\lean{not\_prime\_of\_mod3\_forced}) is the instance the data mining found.}
+
+Combining Theorem~\ref{thm:modwitness} over a finite list of small primes via the Chinese
+Remainder Theorem gives, for each $n$, a purely combinatorial \emph{surviving-candidate fraction}
+$d(n)$ --- what fraction of small candidate primes avoid every listed modulus simultaneously ---
+and the formal statement of exactly this combination:
+
+\Formal{\lean{witness\_avoids\_all\_moduli}\slash\lean{not\_prime\_of\_someModL\_forced}
+(\lean{StructuralWindow.Goldbach.WitnessModular}): a working witness (partner exceeding every
+modulus on the list) avoids every listed residue simultaneously; conversely one hit on any listed
+modulus excludes the candidate. Both are direct pointwise consequences of
+Theorem~\ref{thm:modwitness}.}
+
+Measured against the actual witness distribution\footnote{Data from
+\texttt{witness\_scan3.py} and \texttt{witness\_scan4\_parallel.py}.}, $d(n)$ correlates with the detrended $\log$-witness size,
+and the correlation strengthens as more small-prime moduli are added --- from $r\approx-0.14$ at
+$4$ moduli to $r\approx-0.22$ at $40$ moduli, at $N=5\times10^8$ ($2.5\times10^8$ points), with
+marginal gains shrinking at each step (consistent with a converging series, not a hard plateau, in
+the range tested).
+
+\paragraph{What this is not.} Theorem~\ref{thm:modwitness} and its CRT combination are
+\emph{exclusion} facts: they explain why certain residue classes carry systematically larger
+witnesses, by ruling candidates out. They give no mechanism for the converse --- guaranteeing that
+at least one candidate \emph{survives} every such exclusion --- which is exactly the direction
+Open Estimate~\ref{est:stepbound} needs, and which exclusion-only arguments do not supply on their
+own (the same obstruction, at smaller scale, as the sieve-parity difficulty noted in
+\S\ref{sec:goldbachwitness}). This section sharpens the paper's understanding of \emph{why} the
+witness distribution looks the way it measurably does; it does not shorten the distance to Open
+Estimate~\ref{est:stepbound}.
+
+\subsection{The addition table's index geometry: representation function, monotonicity, and
+finite necessity-zone certificates}
+\label{sec:goldbachindexgeometry}
+
+The base $\mathcal B(P_{\max})$, sorted, carries a natural second coordinate: not the value of
+each prime, but its \emph{position}. Writing $p:\{0,\dots,k-1\}\to\mathcal B(P_{\max})$ for the
+sorted enumeration, the set of sums reachable from an index subset $I$ is
+
+\begin{definition}[Reachable sums]\label{def:reachablesums}
+$\mathrm{reachableSums}(p,I):=\{p(i)+p(j) : i,j\in I\}$, built in two stages: first the set of
+index pairs $I\times I$ (pure order geometry, independent of the values $p$ takes), then the
+image under addition (where the values enter).
+\end{definition}
+
+\Formal{\lean{reachableSums} (\lean{StructuralWindow.Goldbach.MonotoneReach}).}
+
+\begin{theorem}[Index geometry is the representation function]\label{thm:reachableiseq}
+$\mathrm{reachableSums}(p,I)$ equals the pointwise sumset of the value set $p(I)$: the set
+built by choosing a pair of \emph{indices} and adding their values coincides exactly with the
+set built by choosing a pair of \emph{values} and adding them. If, further, $p$ is injective on
+$I$ (true for any base of distinct primes), the two constructions agree not only as sets but as
+\emph{counts}: for every $n$, the number of index pairs summing to $n$ equals the number of
+value pairs summing to $n$ --- the classical additive-combinatorics representation function
+$r(n)=\#\{(a,b)\in A\times A : a+b=n\}$, the same object the circle method computes via Fourier
+analysis \cite{hardylittlewood1923}, arrived at here by direct counting.
+\end{theorem}
+
+\Formal{\lean{reachableSums\_eq\_valueSumset}\slash\lean{repCount\_index\_eq\_value}
+(\lean{StructuralWindow.Goldbach.MonotoneReach}), proved unconditionally --- an identity
+between two descriptions of one construction, not a claim about what either description
+happens to contain.}
+
+Two structural facts about how $\mathrm{reachableSums}$ behaves as the index set grows are
+likewise pure order/combinatorics, needing nothing about which values $p$ takes:
+
+\begin{theorem}[Persistence]\label{thm:persistence}
+If $I\subseteq I'$, then $\mathrm{reachableSums}(p,I)\subseteq\mathrm{reachableSums}(p,I')$: no
+even number, once built, is ever lost as the base grows.
+\end{theorem}
+
+\begin{theorem}[Step decomposition]\label{thm:stepdecomp}
+\[
+\mathrm{reachableSums}(p,I')=\mathrm{reachableSums}(p,I)\cup\mathrm{image}\bigl(\mathrm{newIndexPairs}(I,I')\bigr),
+\]
+where $\mathrm{newIndexPairs}(I,I'):=(I'\times I')\setminus(I\times I)$ depends only on the index
+sets, not on $p$. The image of the new pairs splits, exhaustively and disjointly, into a
+\emph{reinforcement} part (landing on sums the old base already reached --- an old number
+acquiring a further witness) and a \emph{genuine extension} part (landing on sums never reached
+before); only the latter enlarges the reachable set.
+\end{theorem}
+
+\Formal{\lean{reachableSums\_mono}, \lean{value\_reachable\_persists}, \lean{newIndexPairs},
+\lean{reachableSums\_step}, \lean{reinforcedValues}, \lean{newlyExtendedValues},
+\lean{newPairsImage\_eq\_reinforced\_union\_extended}, \lean{reachableSums\_step\_extended}
+(\lean{StructuralWindow.Goldbach.MonotoneReach}), all proved unconditionally. Which pairs are
+new is decided purely by the index sets $I,I'$; only the split between reinforcement and
+extension needs the actual values.}
+
+The necessity zone's \emph{width} (Definition~\ref{def:additiveselfcontained}'s range,
+$[2\cdot\min(S),\min(S)+\max(S)]$ for a finite base $S$) has an exact closed form depending on
+nothing but the base's two extreme elements:
+
+\begin{theorem}[Necessity-zone even count]\label{thm:evencount}
+The number of even integers in $[2\cdot\min(S),\min(S)+\max(S)]$ is
+$(\max(S)-\min(S))/2+1$ (integer division) --- independent of every element of $S$ other than
+its minimum and maximum.
+\end{theorem}
+
+\Formal{\lean{card\_even\_Icc}\slash\lean{necessityZone\_even\_count}
+(\lean{StructuralWindow.Goldbach.MonotoneReach}), proved by an explicit bijection
+$i\mapsto a+2i$, verified against nine real cascade steps before formalization.}
+
+Whether $\mathrm{reachableSums}$ built from the \emph{full} base $\mathcal B(P_{\max})$ actually
+covers \emph{every} even number of that width --- not merely how many there are, or how the
+index geometry decomposes --- is checked, not proved in general, by an explicit decidable
+predicate:
+
+\begin{definition}[Necessity-zone coverage]\label{def:necessitycovered}
+$\mathrm{NecessityZoneCovered}(\mathrm{base},P_{\min},P_{\max})$ holds if every even
+$n\in[2P_{\min},P_{\min}+P_{\max}]$ has $p,q\in\mathrm{base}$ with $p+q=n$.
+\end{definition}
+
+\Formal{\lean{NecessityZoneCovered} (\lean{StructuralWindow.Goldbach.\allowbreak NecessityZoneCheck}), a
+decidable \lean{Prop} (finite \lean{Finset} conjunction/disjunction), checked by
+\lean{native\_decide} for every step of an explicit real cascade
+($\mathrm{anchor}=2,3,5,7,13,23,43,83,163,317$) --- the same epistemic status as the small-case
+Bertrand certificates of \S\ref{sec:bertrand}: a computational witness for concrete instances,
+not a theorem for all $k$. An explicit non-instance is included alongside the positive
+certificates (an old cascade step's base checked against a later step's, mismatched, zone) to
+confirm the predicate is a nontrivial computation and not a tautology; it evaluates to \lean{false}
+there, as it must, since the old base misses $44$ in that zone.}
+
+Two small parity facts close the elementary side of the picture. The base's minimum, $2$, never
+participates usefully in an odd$+$odd pairing, but its presence at the base's minimal index is
+not incidental: $4$, the necessity zone's own left endpoint, has no representation as a sum of
+two primes other than $2+2$, so $2$ is forced to occupy that position for the corner geometry of
+Theorem~\ref{thm:evencount} (and of the corner facts underlying Theorem~\ref{thm:reachableiseq})
+to hold at all.
+
+\Formal{\lean{two\_necessary\_for\_four}, \lean{odd\_primes\_sum\_even}
+(\lean{StructuralWindow.Goldbach.NecessityZoneCheck}).}
+
+Composing the necessity-zone count (Theorem~\ref{thm:evencount}) with the base's own growth
+gives the first of two named estimates toward closing coverage: how many candidate pairs a
+cascade step adds versus how many new even targets it must reach.
+
+\begin{theorem}[New-pair count]\label{thm:newpaircount}
+$|\mathrm{newIndexPairs}(I,I')|=|I'|\cdot|I'|-|I|\cdot|I|$ for $I\subseteq I'$: the new pairs'
+cardinality is pure set arithmetic on the two index-set sizes, no reference to which indices, or
+which primes, are actually new.
+\end{theorem}
+
+\Formal{\lean{card\_newIndexPairs} (\lean{StructuralWindow.Goldbach.MonotoneReach}), via
+\lean{Finset.card\_sdiff} composed with \lean{Finset.card\_product}.}
+
+The base-size side of that comparison needs something stronger than the cascade's own linear
+lower bound (\lean{primeCountUpTo\_anchor\_ge}, \S\ref{sec:goldbachcascade}): the necessity
+zone's width grows exponentially in the cascade step $k$, not linearly, so a linear-in-$k$ bound
+on base size does not suffice. The missing ingredient was already available, though not yet
+applied for this purpose, in the elementary $\theta$ bound built for \S\ref{sec:goldbachwitness}:
+
+\begin{theorem}[Prime-counting lower bound]\label{thm:primecountlinear}
+There exists $C>0$ such that, for every $N\ge6$,
+$\mathrm{primeCountUpTo}(N)\ge\bigl(A_{\nu_2}\cdot N-C\log N-C-\sqrt N\log N\bigr)/\log N$.
+\end{theorem}
+
+\Formal{\lean{primeCountUpTo\_ge\_\allowbreak linear} (\lean{StructuralWindow.Goldbach.\allowbreak PrimeCountingBound}),
+composing \lean{theta\_ge\_linear} (\S\ref{sec:goldbachwitness}) with the crude bound
+$\theta(N)\le\mathrm{primeCountUpTo}(N)\cdot\log N$ (every term of $\theta$'s sum is
+$\log p\le\log N$) --- no new estimate, one elementary step joining two pieces already proved.
+Together with Theorem~\ref{thm:newpaircount}, base size grows super-linearly in $N$ (order
+$N/\log N$, the elementary analogue of $\pi(N)\sim N/\log N$, reached here with an explicit
+constant and no Prime Number Theorem), supplying the first of the two estimates coverage needs:
+more new pairs than new targets, at every step, without exception.}
+
+Abundance alone does not decide coverage: more candidates than targets does not rule out the
+candidates missing one target while doubling up on another. Whether every target actually is
+hit is exactly what \emph{is} decided by the following identity, which also clarifies what the
+certificates of Definition~\ref{def:necessitycovered} actually verify:
+
+\begin{theorem}[Necessity-zone coverage is unrestricted Goldbach]\label{thm:coverageisgoldbach}
+For any $P_{\max}$,
+\[
+\mathrm{NecessityZoneCovered}\bigl(\mathcal B(P_{\max}),2,P_{\max}\bigr)
+\]
+holds if and only if every even $n\in[4,P_{\max}+2]$ is a sum of two primes, with no restriction
+on their size.
+\end{theorem}
+
+\Formal{\lean{necessityZoneCovered\_primeBase\_iff\_goldbach\_on\_zone}
+(\lean{StructuralWindow.Goldbach.NecessityZoneCheck}), proved elementarily, no
+\lean{native\_decide}: since $n\le P_{\max}+2$ and any prime is $\ge2$, any representation
+$n=p+q$ forces $q=n-p\le n-2\le P_{\max}$ automatically, symmetrically for $p$ --- the
+restriction to a finite base is vacuous inside this zone. Consequently the
+\lean{native\_decide} certificates of Definition~\ref{def:necessitycovered} are not evidence of
+a separate sieve-specific mechanism: they are direct, finite verifications of Goldbach's
+conjecture itself, at the ($\mathrm{anchor}=$ $2$, $3$, $5$, $7$, $13$, $23$, $43$, $83$, $163$,
+$317$, $631$, $1259$, $2503$, $5003$) range --- which lies far inside the conjecture's independent computational verification
+($n\lesssim4\times10^{18}$), so their agreement with "no gap" reflects a fact already
+established outside this project, not a new law of prime distribution discovered here.}
+
+A finer readout of the same identity splits the zone's even numbers by whether $n/2$ is itself
+prime:
+
+\begin{theorem}[Diagonal split]\label{thm:diagonalsplit}
+The number of even $n\in[4,P_{\max}+2]$ with $n=p+p$ for a prime $p$ is exactly
+$\mathrm{primeCountUpTo}(\lfloor(P_{\max}+2)/2\rfloor)$; the remaining
+$\bigl(\lfloor(P_{\max}-2)/2\rfloor+1\bigr)-\mathrm{primeCountUpTo}(\lfloor(P_{\max}+2)/2\rfloor)$
+have no diagonal representation.
+\end{theorem}
+
+\Formal{\lean{diagonalEvens\_card}, \lean{nondiagonalEvens\_card}
+(\lean{StructuralWindow.Goldbach.DiagonalSplit}), via the bijection $n\mapsto n/2$ with
+$\mathcal B(\lfloor(P_{\max}+2)/2\rfloor)$. This explains, rather than merely records, a trend
+observed against the real cascade (diagonal share $93/323\approx29\%$ pooled over the first
+eight checked steps, strictly decreasing per step): the diagonal count is a cumulative prime
+count, so its share of the zone is a prime-density ratio, falling as $\sim1/\log(P_{\max})$ ---
+the crossover where non-diagonal representations first outnumber diagonal ones is that density
+dropping below $1/2$, not a new phenomenon.}
+
+\paragraph{What this is not.} None of the results in this subsection touch existence on the
+scale Open Estimate~\ref{est:stepbound} needs. The representation-function identity
+(Theorem~\ref{thm:reachableiseq}) is a statement about two descriptions of one object, true for
+\emph{any} base regardless of its values; persistence and step decomposition
+(Theorems~\ref{thm:persistence}--\ref{thm:stepdecomp}) describe how that object changes as the
+base grows, again independent of values; the even count (Theorem~\ref{thm:evencount}) is pure
+interval arithmetic; the new-pair count and prime-counting bound
+(Theorems~\ref{thm:newpaircount}--\ref{thm:primecountlinear}) show abundance without deciding
+coverage. Theorem~\ref{thm:coverageisgoldbach} makes precise \emph{why} coverage does not reduce
+further: it is not merely unlikely to follow from index combinatorics, it is provably
+\emph{identical} to Goldbach's conjecture restricted to $[4,P_{\max}+2]$, with the base
+restriction shown vacuous. Coverage remains exactly where \S\ref{sec:goldbachmodular} left it:
+checked without exception on every instance tried (now including the diagonal/non-diagonal
+breakdown of Theorem~\ref{thm:diagonalsplit}), unproved in general, and --- by
+Theorem~\ref{thm:coverageisgoldbach} --- exactly as hard as the conjecture itself, not a distinct
+or lesser question.
+
+%======================================================================
+\section{Summary of Results and Scope}
+
+\paragraph{What is proved, cited, and open.} Bertrand's postulate (\S\ref{sec:bertrand}) is
+proved, twice over, unconditionally and elementarily, and \S\ref{sec:chebyshev} adds a third,
+independent, uncited narrowing of its own window's constant at the same exponent. The general
+law's upper end (Theorem~\ref{thm:bertrandfamily}) and, via Fact~\ref{fact:thetacert}
+instantiated at four historical exponents (Table~\ref{tab:thetafamily}), its range down to
+$0.52$, are closed --- the latter only by citing Hoheisel, Ingham, Huxley, and
+Baker--Harman--Pintz/Li in turn, not by any argument original to this paper, though the bridge
+each citation is pushed through (Theorem~\ref{thm:widenmono}) is proved here and checked
+independently at each exponent. Legendre's conjecture (\S\ref{sec:legendre}) is open, and the
+formalization makes no claim toward closing it: what is proved is exactly the reduction to the
+general law's bottom edge, and the small-anchor and concrete-window verifications that show the
+mechanism is not vacuous. Goldbach's conjecture (\S\ref{sec:goldbach}) is reduced, completely
+and machine-checked, to the single Open Estimate~\ref{est:stepbound}: the companion anchor-growth
+estimate the reduction originally needed (Open Estimate~\ref{est:doubling}, literal rate $2$) is
+generalized to a fixed achievable rate (Definition~\ref{def:geomrate}) and closed unconditionally
+at $r=41/40$ (Theorem~\ref{thm:geomclosed}), entirely from an elementary Chebyshev--Sylvester
+estimate, no Prime Number Theorem input; no proof of Goldbach's conjecture is claimed or implied
+anywhere in this paper.
+
+\paragraph{One class, several methods.} The instances above are not independent formalizations
+sharing a family resemblance in their write-ups: \lean{StructuralWindow.Core} (the window/void
+engine, Theorem~\ref{thm:engine}, including the monotonicity bridge Theorem~\ref{thm:widenmono})
+and \lean{StructuralWindow.Cascade} (the forward-running anchor generator of
+\S\ref{sec:goldbachcascade}) are each a single Lean development; \lean{StructuralWindow.Legendre},
+\lean{StructuralWindow.Chebyshev}, \lean{StructuralWindow.ShortInterval} (with its four
+historical instance files), and \lean{StructuralWindow.Goldbach} are each built directly on top
+of them, reading a different projection of the identical run rather than reproving their own
+copy of the mechanism. The one deliberate exception is \lean{StructuralWindow.Bertrand} itself,
+kept independent on purpose (Remark~\ref{rem:redundancy}).
+
+\paragraph{Further directions.} What remains open for \S\ref{sec:bhp} is not the anchor family
+--- Definition~\ref{def:thetaanchor} fixes one, unconditionally, at every exponent --- but the
+threshold $A_0$ in Fact~\ref{fact:thetacert} itself, which no source consulted for this paper
+computes explicitly at any of the four historical exponents. For
+Goldbach, the anchor-growth side of the reduction is now closed (Theorem~\ref{thm:geomclosed}),
+so the single remaining task is Open Estimate~\ref{est:stepbound} itself: it is structurally
+analogous to open least-witness questions elsewhere in analytic number theory, and no route to it
+is proposed here beyond the numerical evidence already reported. A secondary, purely quantitative
+direction is sharpening the achievable rate: the $\nu_2$ scheme's margin
+($40A-21\log4\approx4.7$ against a required $0$) is large enough that a refined
+Chebyshev--Sylvester weighting, or one of the classical tighter constants in the literature,
+would likely push $r$ well above $41/40$ --- narrowing, though never literally closing by this
+elementary route alone, the gap to Open Estimate~\ref{est:doubling}'s rate $2$.
+
+%======================================================================
+\section*{Competing Interests}
+The author declares no competing interests.
+
+\section*{Funding}
+No funding was received for this work.
+
+\printbibliography
+
+\end{document}
