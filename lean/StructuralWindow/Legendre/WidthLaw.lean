@@ -25,6 +25,32 @@ def legendreLaw : ℕ → ℕ := fun A => 2 * Nat.sqrt A + 1
 theorem legendreLaw_sq (n : ℕ) : legendreLaw (n ^ 2) = 2 * n + 1 := by
   simp [legendreLaw, Nat.sqrt_eq']
 
+/-- **The width-to-root ratio at a square anchor is always strictly above `2`.** At anchor `n²`,
+    `legendreLaw(n²)/n = (2n+1)/n = 2 + 1/n`, which is `> 2` for every `n ≥ 1` since `1/n > 0`.
+    Companion to `legendreLaw_sq_ratio_strictAnti` below: together the two show the ratio decreases
+    monotonically toward `2` from above, never reaching it. -/
+theorem legendreLaw_sq_ratio_gt_two {n : ℕ} (hn : 1 ≤ n) :
+    (2 : ℝ) < (legendreLaw (n ^ 2) : ℝ) / n := by
+  rw [legendreLaw_sq, lt_div_iff (by exact_mod_cast hn : (0 : ℝ) < n)]
+  have hnR : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  push_cast
+  nlinarith
+
+/-- **The width-to-root ratio at a square anchor is strictly decreasing in the anchor's root.**
+    `(2n+1)/n` is strictly larger for a smaller `m < n`: the family's window is proportionally
+    widest at the smallest anchors and narrows, in ratio to `√A`, as the anchor grows — exactly the
+    "self-containment" shape observed against Bertrand's own (constant-ratio) window, where
+    Legendre's `Θ(√A)` width vanishes in *absolute* proportion to `A` even though it never
+    stabilizes in proportion to `√A` itself; it only approaches its own floor of `2`. -/
+theorem legendreLaw_sq_ratio_strictAnti {m n : ℕ} (hm : 1 ≤ m) (hmn : m < n) :
+    (legendreLaw (n ^ 2) : ℝ) / n < (legendreLaw (m ^ 2) : ℝ) / m := by
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hnR : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 1 ≤ n)
+  rw [legendreLaw_sq, legendreLaw_sq, div_lt_div_iff hnR hmR]
+  have hmnR : (m : ℝ) < (n : ℝ) := by exact_mod_cast hmn
+  push_cast
+  nlinarith
+
 /-- The Bertrand end of the family is closed to infinity (via Mathlib's Bertrand): every window
     `(A, 2A]` contains a void, hence a new prime. -/
 theorem gapCertificate_bertrandLaw : GapCertificate bertrandLaw := by
