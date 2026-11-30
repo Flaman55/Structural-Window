@@ -23,3 +23,11 @@ keywords:
   - Bertrand's postulate
   - primes in short intervals
   - formal verification
+references:
+  - type: article
+    title: "A Structural Window: Bertrand's Postulate, Legendre's Conjecture, the Baker-Harman-Pintz Frontier, and Goldbach's Conjecture as One Generative Sieve"
+    authors:
+      - family-names: Flamandzki
+        given-names: Artur
+    doi: "10.5281/zenodo.24682734"
+    year: 2026
