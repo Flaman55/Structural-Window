@@ -51,7 +51,5 @@ theorem hasRep_of_repCount_pos {n : ℕ} (h : 0 < repCount n) : hasGoldbachRep n
 abbrev noVoidUpTo (N : ℕ) : Prop :=
   ∀ n < N + 1, ¬ (4 ≤ n ∧ n % 2 = 0 ∧ repCount n = 0)
 
-/-- Finite verification of additive self-containment (extend `N` with `decide +kernel`). -/
-example : noVoidUpTo 200 := by decide +kernel
 
 end StructuralWindow.Goldbach

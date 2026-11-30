@@ -1,6 +1,8 @@
 module
 
-public import StructuralWindow
+public import StructuralWindow.Goldbach.AnchorGeometric
+public import StructuralWindow.Goldbach.EdgePropagation
+public import StructuralWindow.Goldbach.SmallGapPropagation
 
 /-!
 # Proved solutions

@@ -68,7 +68,10 @@ that under Mathlib's `RiemannHypothesis`, every exponent `θ > 1/2` is a certifi
 
 ## Build
 
-Lean v4.35.0 (`lean-toolchain`), Mathlib `56a0058`. Run `lake exe cache get`, then `lake build`.
+Lean v4.35.0 (`lean-toolchain`), Mathlib `56a0058`. Run `lake exe cache get`, then `lake build` (the
+advertised surface, `Challenge` and `Solution`, and what they import). `lake build StructuralWindow`
+builds the whole development, and `lake build Examples` the finite certificates checked by kernel
+evaluation (slow, several GB of memory).
 
 ## License
 

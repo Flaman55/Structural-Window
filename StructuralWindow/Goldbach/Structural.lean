@@ -35,8 +35,6 @@ def windowCovered (Pmax : ℕ) : Prop :=
 abbrev windowCoveredDec (Pmax : ℕ) : Prop :=
   ∀ n < 2 * Pmax + 1, ¬ (4 ≤ n ∧ n % 2 = 0 ∧ repCount n = 0)
 
-/-- A live verification of one concrete window (extend `Pmax` via `decide +kernel`). -/
-example : windowCoveredDec 100 := by decide +kernel
 
 /-- **The theory, recorded:** Goldbach ⟺ every deterministic anchor window is covered.
     The cascade `Pmax → 2·Pmax → …` sweeps through all evens; conversely every even `n`

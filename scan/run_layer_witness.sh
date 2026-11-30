@@ -18,13 +18,13 @@ for e in 9 10 11 12 13 14 15 16 17 18; do
   "$OUT/layer_witness" "$START" "$LENGTH" "$OUT/layer_1e$e.csv" "$KMAX" "$KCOUNT" "$MIN_GAP"
   echo "exit $?"
 done
-# one line per scale: worst k* and max k*/log^2 r
+# one line per scale: worst k*, max k*/log^2 r, worst and mean j* (position in the base)
 {
-  echo "scale,layers,composite_offsets,failures,worst_kstar,log2r_at_worst,max_kstar_over_log2r"
+  echo "scale,layers,composite_offsets,failures,worst_kstar,log2r_at_worst,max_kstar_over_log2r,worst_jstar,mean_jstar"
   for e in 9 10 11 12 13 14 15 16 17 18; do
     S="$OUT/layer_1e$e.csv.summary"; [ -f "$S" ] || continue
-    L=$(sed -n 2p "$S"); W=$(sed -n 3p "$S"); R=$(sed -n 4p "$S")
-    echo "1e$e,$(echo "$L" | sed -E 's/layers=([0-9]+) composite_offsets=([0-9]+) failures\(k\*>KMAX\)=([0-9]+)/\1,\2,\3/'),$(echo "$W" | sed -E 's/worst k\*=(-?[0-9]+) .*log\^2 r=([0-9.]+)/\1,\2/'),$(echo "$R" | sed -E 's/max k\*\/log\^2 r = ([0-9.]+).*/\1/')"
+    L=$(sed -n 2p "$S"); W=$(sed -n 3p "$S"); R=$(sed -n 4p "$S"); J=$(sed -n 5p "$S")
+    echo "1e$e,$(echo "$L" | sed -E 's/layers=([0-9]+) composite_offsets=([0-9]+) failures\(k\*>KMAX\)=([0-9]+)/\1,\2,\3/'),$(echo "$W" | sed -E 's/worst k\*=(-?[0-9]+) .*log\^2 r=([0-9.]+)/\1,\2/'),$(echo "$R" | sed -E 's/max k\*\/log\^2 r = ([0-9.]+).*/\1/'),$(echo "$J" | sed -E 's/worst j\*=(-?[0-9]+) .*mean j\*=([0-9.]+)/\1,\2/')"
   done
 } > "$OUT/scales.csv"
 cat "$OUT/scales.csv"

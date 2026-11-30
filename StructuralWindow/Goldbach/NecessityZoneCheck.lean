@@ -137,17 +137,10 @@ theorem necessityZoneCovered_primeBase_iff_goldbach_on_zone (Pmax : ℕ) :
     · exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hp2, hple⟩, hpp⟩
     · exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hq2, hqle⟩, hqp⟩
 
-/-! ## Certificates for real cascade steps (decide +kernel, not a general theorem) -/
+/-! ## Certificates for real cascade steps (decide +kernel, not a general theorem)
 
-example : NecessityZoneCovered (primeBase 3) 2 3 := by decide +kernel
-example : NecessityZoneCovered (primeBase 5) 2 5 := by decide +kernel
-example : NecessityZoneCovered (primeBase 7) 2 7 := by decide +kernel
-example : NecessityZoneCovered (primeBase 13) 2 13 := by decide +kernel
-example : NecessityZoneCovered (primeBase 23) 2 23 := by decide +kernel
-example : NecessityZoneCovered (primeBase 43) 2 43 := by decide +kernel
-example : NecessityZoneCovered (primeBase 83) 2 83 := by decide +kernel
-example : NecessityZoneCovered (primeBase 163) 2 163 := by decide +kernel
-example : NecessityZoneCovered (primeBase 317) 2 317 := by decide +kernel
+The certificates themselves are in `Examples/Goldbach/NecessityZoneCheck.lean`. -/
+
 
 /-! ## Extending the range
 
@@ -178,7 +171,6 @@ its own zone for that same `Pmax`), the check comes out `True`; when you mismatc
 base, someone else's larger zone), it comes out `False`. The mechanism checks something, it
 does not always confirm. -/
 
-example : ¬ NecessityZoneCovered (primeBase 23) 2 43 := by decide +kernel
 
 /-! ## This checks the correctness of the pairing, it is not a
 counterexample

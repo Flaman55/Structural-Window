@@ -86,8 +86,5 @@ theorem windowHasVoid_anchor7 {A : ℕ} (h : activeBaseProd (A + 10) = 210) : wi
 theorem windowHasVoid_anchor11 {A : ℕ} (h : activeBaseProd (A + 14) = 2310) : windowHasVoid A 14 :=
   windowHasVoid_of_force h (force_2310 A)
 
-/-- End-to-end via the structural route (not a direct decision): the window `(30, 36]` has active
-    base `{2,3,5}`, so `force_30` supplies a void. -/
-example : windowHasVoid 30 6 := windowHasVoid_anchor5 (by decide +kernel)
 
 end StructuralWindow.Legendre

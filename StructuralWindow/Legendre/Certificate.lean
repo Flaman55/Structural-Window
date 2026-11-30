@@ -24,8 +24,6 @@ open StructuralWindow
 
 namespace StructuralWindow.Legendre
 
-/-- Bertrand is one evaluation of the mechanism — sparse rings, forced. -/
-example : WindowForcing 7 7 := (windowHasVoid_iff_windowForcing 7 7).mp (by decide +kernel)
 
 /-- Legendre is another evaluation — the by-product. For any scale where the mechanism supplies a
     void, a prime lies between the squares (`exists_prime_between_squares`); the general such
@@ -37,7 +35,5 @@ theorem legendre_of_windowForcing (h : ∀ n, 0 < n → WindowForcing (n ^ 2) (2
   rw [windowHasVoid_iff_windowForcing]
   exact h n hn
 
-example : WindowForcing (7 ^ 2) (2 * 7 + 1) :=
-  (windowHasVoid_iff_windowForcing _ _).mp (by decide +kernel)
 
 end StructuralWindow.Legendre

@@ -1,5 +1,5 @@
 name = "StructuralWindow"
-defaultTargets = ["StructuralWindow", "Challenge", "Solution"]
+defaultTargets = ["Challenge", "Solution"]
 
 [leanOptions]
 autoImplicit = false
@@ -20,3 +20,8 @@ roots = ["Challenge"]
 [[lean_lib]]
 name = "Solution"
 roots = ["Solution"]
+
+# Finite certificates checked by kernel evaluation (slow); not part of the default build.
+[[lean_lib]]
+name = "Examples"
+globs = ["Examples.+"]

@@ -8,8 +8,12 @@
  * composite offset, the smallest such k (k*), i.e. the nearest void of the shifted window
  * {c + k : r - k prime}, and the number of voids with k <= KCOUNT.
  *
+ * It also records j*, the position of that void in the base counted down from r (r itself is
+ * position 0, the prime below r position 1, ...): the window measured in base positions rather
+ * than in distance.
+ *
  * Output (CSV, one line per gap >= MIN_GAP):
- *   r,gap,composite_offsets,max_kstar,c_at_max,sum_kstar,min_voids_K
+ *   r,gap,composite_offsets,max_kstar,c_at_max,sum_kstar,min_voids_K,max_jstar,sum_jstar
  * where max_kstar = -1 if some composite offset has no void with k <= KMAX, and min_voids_K is the
  * smallest number of voids with k <= KCOUNT over the composite offsets of the layer.
  * A summary (per-gap maxima, the worst layer, max k* / log^2 r) goes to stderr and to OUT.summary.
@@ -101,7 +105,11 @@ int main(int argc, char **argv) {
 
     FILE *f = fopen(out, "w");
     if (!f) { perror(out); return 1; }
-    fprintf(f, "r,gap,composite_offsets,max_kstar,c_at_max,sum_kstar,min_voids_K\n");
+    fprintf(f, "r,gap,composite_offsets,max_kstar,c_at_max,sum_kstar,min_voids_K,max_jstar,sum_jstar\n");
+    enum { JH = 4096 };
+    static u64 jhist[JH + 1];
+    long long worst_j = -1; u64 worstj_r = 0, worstj_c = 0;
+    long double jsum_all = 0;
 
     u64 layers = 0, offsets_total = 0, failures = 0;
     long long worst_k = -1; u64 worst_r = 0, worst_c = 0, worst_g = 0;
@@ -114,16 +122,17 @@ int main(int argc, char **argv) {
         u64 g = s - r;
         if (g < min_gap) continue;
         u64 ncomp = 0, cmax = 0; long long kmx = 0; u64 ksum = 0; u64 vmin = (u64)-1;
+        long long jmx = 0; u64 jsum = 0;
         int fail = 0;
         for (u64 c = 3; c <= g + 1; c += 2) {
             if (!sc[c]) continue; /* prime offset: k = 0 */
             ncomp++;
-            long long kstar = -1; u64 voids = 0;
+            long long kstar = -1, jstar = -1; u64 voids = 0;
             for (long long t = (long long)j; t >= 0; t--) {
                 u64 k = r - P[t];
                 if (k > kmax) break;
                 if (!sc[c + k]) {
-                    if (kstar < 0) kstar = (long long)k;
+                    if (kstar < 0) { kstar = (long long)k; jstar = (long long)j - t; }
                     if (k <= kcount) voids++;
                     else break;
                 } else if (k > kcount && kstar >= 0) break;
@@ -131,16 +140,21 @@ int main(int argc, char **argv) {
             if (kstar < 0) { fail = 1; failures++; kmx = -1; cmax = c; }
             else {
                 ksum += (u64)kstar;
+                jsum += (u64)jstar;
+                jsum_all += jstar;
+                jhist[jstar < JH ? jstar : JH]++;
+                if (jstar > jmx) jmx = jstar;
+                if (jstar > worst_j) { worst_j = jstar; worstj_r = r; worstj_c = c; }
                 if (!fail && kstar > kmx) { kmx = kstar; cmax = c; }
             }
             if (voids < vmin) vmin = voids;
         }
         if (ncomp == 0) { vmin = 0; }
         layers++; offsets_total += ncomp;
-        fprintf(f, "%llu,%llu,%llu,%lld,%llu,%llu,%llu\n", (unsigned long long)r,
+        fprintf(f, "%llu,%llu,%llu,%lld,%llu,%llu,%llu,%lld,%llu\n", (unsigned long long)r,
                 (unsigned long long)g, (unsigned long long)ncomp, kmx,
                 (unsigned long long)cmax, (unsigned long long)ksum,
-                (unsigned long long)(ncomp ? vmin : 0));
+                (unsigned long long)(ncomp ? vmin : 0), jmx, (unsigned long long)jsum);
         if (g <= 2000 && kmx > gmax_k[g]) gmax_k[g] = kmx;
         if (kmx > worst_k) { worst_k = kmx; worst_r = r; worst_c = cmax; worst_g = g; }
         double L = log((double)r);
@@ -163,8 +177,13 @@ int main(int argc, char **argv) {
                 (unsigned long long)worst_r, (unsigned long long)worst_g,
                 (unsigned long long)worst_c, worst_r ? pow(log((double)worst_r), 2) : 0.0);
         fprintf(h, "max k*/log^2 r = %.4f at r=%llu\n", worst_ratio, (unsigned long long)ratio_r);
+        fprintf(h, "worst j*=%lld at r=%llu c=%llu; mean j*=%.4f\n", worst_j,
+                (unsigned long long)worstj_r, (unsigned long long)worstj_c,
+                offsets_total ? (double)(jsum_all / (offsets_total - failures)) : 0.0);
         fprintf(h, "gap,max_kstar\n");
         for (int i = 0; i <= 2000; i++) if (gmax_k[i] > -2) fprintf(h, "%d,%lld\n", i, gmax_k[i]);
+        fprintf(h, "jstar,count\n");
+        for (int i = 0; i <= JH; i++) if (jhist[i]) fprintf(h, "%d%s,%llu\n", i, i == JH ? "+" : "", (unsigned long long)jhist[i]);
     }
     if (g2) fclose(g2);
     free(P); free(sc); free(bp);

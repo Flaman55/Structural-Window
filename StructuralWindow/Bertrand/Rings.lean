@@ -1212,12 +1212,6 @@ theorem gwindowHasVoid_3_37 : gwindowHasVoid 3 37 :=
   gwindowHasVoid_of_trunc_gap (by norm_num) (by norm_num) (by norm_num)
     (by decide +kernel) jacobsthal_210
 
-/-- Consistency with the kernel: at `Pmin = 2` the family atom coincides with the Bertrand atom
-    (`gtruncPrimorial 2 Pk = truncPrimorial Pk` by definition, via `2 * Pk = Pk * 2`; here in
-    theorem form for a concrete case). -/
-example : gwindowHasVoid 2 17 :=
-  gwindowHasVoid_of_trunc_gap (by norm_num) (by norm_num) (by norm_num)
-    (by decide +kernel) jacobsthal_thirty
 
 /-! ## Inclusion–exclusion (Legendre) identity
 

@@ -31,12 +31,6 @@ def jacobsthal (M : ℕ) : ℕ :=
   let cs := (List.range (2 * M)).filter (fun n => Nat.gcd M n == 1)
   ((cs.zip cs.tail).map (fun p => p.2 - p.1)).foldr max 0
 
--- Small active-ring sets (the anchor experiment); values match `structural_bertrand`.
-example : jacobsthal 6 = 4 := by decide +kernel       -- anchor 3: rings {2,3}
-example : jacobsthal 30 = 6 := by decide +kernel       -- anchor 5: rings {2,3,5}
-example : jacobsthal 210 = 10 := by decide +kernel      -- anchor 7: rings {2,3,5,7}
-example : jacobsthal 2310 = 14 := by decide +kernel     -- anchor 11: rings {2,3,5,7,11}
 
-example : activePrimorial 7 = 210 := by decide +kernel
 
 end StructuralWindow.Legendre
