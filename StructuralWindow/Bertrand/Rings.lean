@@ -1010,6 +1010,19 @@ period `M` (decide/decide +kernel) + periodicity = a void in ALL windows of the 
   {…,11}     → g(2310) = 14 → Pk = 61, 67, 71, 73, 79, 83   (×4.4)
 One statement for the whole staircase at once: `g(truncPrimorial Pk) ≤ Pk` — this is the atom. -/
 
+/-- A bounded statement split into chunks of length `c`, each chunk checked on its own. -/
+theorem forall_lt_of_chunks {P : ℕ → Prop} (c m : ℕ) (h : ∀ j < m, ∀ r < c, P (j * c + r)) :
+    ∀ r < m * c, P r := by
+  intro r hr
+  have hc : 0 < c := by
+    rcases Nat.eq_zero_or_pos c with h0 | h0
+    · simp [h0] at hr
+    · exact h0
+  have hj : r / c < m := by
+    rw [Nat.div_lt_iff_lt_mul hc]; exact hr
+  have := h (r / c) hj (r % c) (Nat.mod_lt _ hc)
+  rwa [mul_comm, Nat.div_add_mod] at this
+
 /-- **Periodicity, in general.** A gap law checked on one period `M` transfers to all positions:
     if from every residue `r < M` the nearest coprime is `≤ g < M`, then every run `(a, a+g]`
     contains a number coprime to `M`. -/
@@ -1042,8 +1055,12 @@ lemma jacobsthal_210 : ∀ a : ℕ, ∃ n ∈ Finset.Ioc a (a + 10), Nat.Coprime
 
 /-- **g(2310) = 14** (truncated base {2,3,5,7,11}): one period by `decide +kernel`. -/
 lemma jacobsthal_2310 : ∀ a : ℕ, ∃ n ∈ Finset.Ioc a (a + 14), Nat.Coprime n 2310 :=
-  jacobsthal_of_period (by norm_num) (by norm_num)
-    (by decide +kernel)
+  jacobsthal_of_period (by norm_num) (by norm_num) (by
+    have h := forall_lt_of_chunks (P := fun r => ∃ d < 14 + 1, 0 < d ∧
+      Nat.Coprime ((r + d) % 2310) 2310) 210 11 (by
+        intro j hj
+        interval_cases j <;> decide +kernel)
+    simpa using h)
 
 /-- Regime {2,3,5,7} (`49 ≤ 2Pk < 121`): eight windows by the single law g(210)=10. -/
 theorem windowHasVoid_29 : windowHasVoid 29 :=
