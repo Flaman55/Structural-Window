@@ -40,3 +40,6 @@ __pycache__/
 /scripts/palomar_preflight.sh
 /wsl-build.sh
 /preflight.log
+/wsl-preflight-native.sh
+/tokens_ssto.yaml
+/.cache/
