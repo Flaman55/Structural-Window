@@ -1,13 +1,15 @@
 # Lean / Lake
-lean/.lake/
-**/.lake/
-lean/build/
-**/build/
+/.lake/
+*.olean
+*.ilean
+*.trace
+
+# Build logs
+*.log
+/build_errors.txt
 
 # LaTeX build artifacts
 *.aux
-*.log
-*.out
 *.toc
 *.bbl
 *.blg
@@ -19,14 +21,22 @@ lean/build/
 *.nav
 *.snm
 *.vrb
+*.out
 
-# OS cruft
+# OS / editors
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
 
-# Python bytecode cache
+# Python
 __pycache__/
 *.pyc
-
-# stray temp file from an interrupted checkpoint write
 *.ckpt.tmp
+
+# Local working files, never committed
+/SESSION_STATE.md
+/CLAUDE.md
+/scripts/palomar_preflight.sh
+/wsl-build.sh
+/preflight.log

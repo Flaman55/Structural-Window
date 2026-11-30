@@ -1,0 +1,13 @@
+Structural Window
+Copyright 2026 Artur Flamandzki
+
+Licensed under the Apache License, Version 2.0 (see the LICENSE file).
+
+This product depends on Mathlib (https://github.com/leanprover-community/mathlib4), licensed
+under the Apache License, Version 2.0.
+
+StructuralWindow/Bertrand/Threshold.lean adapts the proofs of `Bertrand.real_main_inequality`
+and `bertrand_main_inequality` from Mathlib.NumberTheory.Bertrand (authors Patrick Stevens and
+Bolton Bailey). They are prime-free size inequalities; the file is placed here so that the
+import closure of the window form of Bertrand's postulate does not include
+Mathlib.NumberTheory.Bertrand.

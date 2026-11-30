@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this formalization, please cite this repository."
+title: "Structural Window: two routes from one prime base towards Goldbach's conjecture, in Lean 4"
+abstract: >-
+  A Lean 4 / Mathlib formalization of one prime base and window read multiplicatively (primes in
+  (A, A + W]) and additively (sums of two primes). Advertised: Goldbach's conjecture is equivalent
+  to the coverage of every edge [4, B + 3] by the primes <= B; the edge propagates across
+  consecutive primes exactly when the new interior layer is covered by the old base; gaps <= 6
+  propagate unconditionally; and along the Bertrand cascade a Goldbach witness polynomial in the
+  step is polylogarithmic in n. Goldbach's conjecture is not proved.
+type: software
+authors:
+  - family-names: Flamandzki
+    given-names: Artur
+    email: flamandzki.artur@gmail.com
+version: 0.2.0
+license: Apache-2.0
+repository-code: "https://github.com/Flaman55/Structural-Window"
+keywords:
+  - Lean 4
+  - Mathlib
+  - Goldbach's conjecture
+  - Bertrand's postulate
+  - primes in short intervals
+  - formal verification

@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Submission.smallWitness_of_witnessStepBound",
+    "Submission.goldbach_iff_forall_edgeCovered",
+    "Submission.edgeCovered_next_iff",
+    "Submission.small_gap_layer_covered"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
