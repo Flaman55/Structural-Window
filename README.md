@@ -59,8 +59,9 @@ that under Mathlib's `RiemannHypothesis`, every exponent `θ > 1/2` is a certifi
 
 ## Paper and scripts
 
-- `LaTex/A Structural Window.tex`: the accompanying paper. It states the moving-ceiling reduction
-  and the rate `41/40`. Edge propagation is in Lean only, to be stated in the next version.
+- `LaTex/A Structural Window.tex`: the accompanying paper. It states all four advertised
+  theorems (edge propagation in the subsection of that name, the moving ceiling in the subsection
+  on the reduction to a single remaining estimate).
 - `python/`: the scans behind the measurements reported in the paper, such as witness sizes and
   cascade windows.
 

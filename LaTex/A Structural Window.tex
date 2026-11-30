@@ -81,11 +81,15 @@ conjecture \cite{goldbach1742} is not a fourth window of this multiplicative fam
 is the identical base and sieve, queried differently --- not which positions \emph{survive}
 elimination, but which even positions are \emph{built} as a sum of two base elements --- on a
 window whose endpoints, $[2P_{\min},2P_{\max}]$, are themselves forced by the arithmetic of
-addition (the smallest and largest sums two base primes can form), not chosen. We reduce
-Goldbach's conjecture, on this window, to a single named, computationally measured but unproved
-estimate on the worst-case witness size, having proved unconditionally --- from an explicit,
-elementary Chebyshev--Sylvester bound requiring no Prime Number Theorem input --- the companion
-anchor-growth estimate the reduction originally needed. The
+addition (the smallest and largest sums two base primes can form), not chosen. On the additive side the base is self-contained up to $B+3$: an even $n\le B+3$ never needs a
+summand above $B$. We show that Goldbach's conjecture is equivalent to the coverage of every such
+edge, that the edge propagates from one prime to the next exactly when the newly exposed layer is
+covered by the old base, and that gaps of at most $6$ propagate unconditionally, which localizes
+the open content to the layers opened by prime gaps of at least $8$. Along the Bertrand cascade we
+further show that a Goldbach witness bounded polynomially in the cascade step is bounded
+polylogarithmically in $n$, using an unconditional geometric lower bound on the cascade proved
+from an explicit, elementary Chebyshev--Sylvester estimate. No proof of Goldbach's conjecture is
+claimed. The
 entire development is machine-checked in Lean~4 / Mathlib \cite{leanprover2021,mathlib2020},
 with the four instances built as methods of one shared class rather than four independent
 formalizations; Bertrand's postulate in particular is given three independent closures, none
@@ -591,7 +595,7 @@ prime in $(n^2,(n+1)^2]$.
 machine-checked without exception: every window of width $g(M)$ (the Jacobsthal function of the
 active-ring product $M$) is forced to contain a void, decidably, for the anchors $3,5,7,11$
 (\lean{StructuralWindow.Legendre.SmallAnchors}), and concrete Legendre windows up to and past
-the historical Jacobsthal crossover at $n=42$ are verified directly by \lean{native\_decide}
+the historical Jacobsthal crossover at $n=42$ are verified directly by kernel evaluation (\lean{decide +kernel}) or by an explicit prime witness
 (\lean{StructuralWindow.Legendre.Legendre}). What remains open is the uniform statement over
 all $n$.}
 
@@ -1113,7 +1117,7 @@ symmetrically $q\le B$.
 \end{proof}
 
 \Formal{\lean{additiveSelfContained\_of\_hasGoldbachRep} (\lean{StructuralWindow.Goldbach.SelfContainment}),
-proved unconditionally, zero \texttt{sorry}, zero \lean{native\_decide} --- three lines, mirroring
+proved unconditionally, zero \texttt{sorry}, no computation --- three lines, mirroring
 Theorem~\ref{thm:selfcontain}'s proof exactly: there, a factor $q>P_{\max}$ forces $n\ge2q>2P_{\max}$
 via the smallest possible \emph{cofactor} ($m\ge2$); here, a summand $q>B$ forces $n\ge q+2>B+2$
 via the smallest possible \emph{prime} ($q\ge2$). The same mechanism, transposed from
@@ -1123,7 +1127,7 @@ This is a different theorem from the window-covering statement of
 \S\ref{sec:goldbachwindow} (\lean{windowCovered}), not a restatement of it at a different
 constant. Window-covering is an \emph{existence} claim on the much wider range $[4,2P_{\max}]$
 --- every even $n$ there is a sum of two primes from $\mathcal B(P_{\max})$ --- checked by
-\lean{native\_decide} on concrete finite ranges, never proved in general (that would be
+kernel evaluation on concrete finite ranges, never proved in general (that would be
 Goldbach's conjecture itself). Theorem~\ref{thm:additiveselfcontained} is a \emph{necessity}
 claim on the narrower range $[4,B+2]$, proved for free, with no search and no appeal to any
 unproved density estimate. The
@@ -1213,6 +1217,14 @@ $\mathrm{top}(k)<n\le\mathrm{top}(k{+}1)$, $n=p+q$ with $p\le D\cdot(k{+}1)^d$.
 \Formal{\lean{WitnessStepBound} (\lean{StructuralWindow.Goldbach.MovingCeiling}). Measured:
 degree $d\approx2$, constant $D\approx3$, no exception to $k=26$.}
 
+\begin{remark}\label{rem:stepboundcontains}
+Open Estimate~\ref{est:stepbound} asserts the existence of a representation for every even $n$
+in every segment, so it contains Goldbach's conjecture; so does Open
+Estimate~\ref{est:smallwitness}. Goldbach is therefore not deduced here from anything weaker. The
+content of the reduction below is the transfer from a bound indexed by the cascade step $k$ to a
+bound indexed by the size of $n$, which is where the growth of the cascade enters.
+\end{remark}
+
 The bridge from Open Estimate~\ref{est:stepbound} to Open Estimate~\ref{est:smallwitness} also
 needs anchor growth, and was originally stated against the literal rate matching Bertrand's own
 window ratio:
@@ -1253,7 +1265,7 @@ For any fixed $1<r\le2$, Open Estimate~\ref{est:stepbound} together with geometr
 \Formal{\lean{smallWitness\_of\_stepBound\_and\_geometricRate}, fully proved, zero
 \texttt{sorry} --- the same ordinary real analysis on $\mathrm{Real.log}$ as the original,
 $r=2$-specific bridge, with the one rate-dependent step isolated to a single
-inequality. This is the paper's central additive reduction: it converts one opaque estimate into
+inequality. This is the first of the paper's two additive reductions: it converts one opaque estimate into
 two independent, narrower propositions, one of which (\S\ref{sec:goldbachprogress}) is then
 closed outright.}
 
@@ -1270,8 +1282,9 @@ $\psi(N)=\sum_{p^m\le N}\log p$ (its prime-power completion, expressible via
 $\Lambda=\mathrm{ArithmeticFunction.vonMangoldt}$ and the divisor-sum identity
 $\sum_{k=1}^N\psi(N/k)=\log(N!)$). Explicit two-sided Stirling bounds on $\log(N!)$, reused
 directly from Mathlib's own \lean{Stirling.lean}, combined with the Chebyshev--Sylvester weighting
-scheme $\nu_2=\delta_1-\delta_2-2\delta_3+\delta_6$ (the same device Chebyshev used to bound
-$\pi(x)$ without the Prime Number Theorem) give an explicit linear lower bound
+scheme $\nu_2=\delta_1-\delta_2-2\delta_3+\delta_6$ (one of Sylvester's schemes, in the line of
+Chebyshev's device for bounding $\pi(x)$ without the Prime Number Theorem; see
+\cite[\S4, eq.~(39)]{gantumur2025}) give an explicit linear lower bound
 
 \begin{theorem}[Explicit Chebyshev lower bound]\label{thm:psilower}
 $\psi(N)\ge A\cdot N-O(\log N)$, where $A=\tfrac13\log2+\tfrac12\log3\approx0.7803$.
@@ -1279,7 +1292,7 @@ $\psi(N)\ge A\cdot N-O(\log N)$, where $A=\tfrac13\log2+\tfrac12\log3\approx0.78
 
 \Formal{\lean{PsiLowerBound.\allowbreak psi\_ge\_linear} (\lean{StructuralWindow.Goldbach.\allowbreak PsiLowerBound}),
 proved unconditionally from Mathlib's Stirling bounds and the scheme's numeric margin
-(\lean{native\_decide} on a bounded integer inequality), zero PNT input.}
+(\lean{norm\_num} on a bounded integer inequality), zero PNT input.}
 
 and a prime-power correction $\psi(N)-\vartheta(N)\le\sqrt N\log N$ (\lean{PrimePowerGap}, so a
 jump in $\psi$ forces a genuine new prime, not merely a higher power of an old one) together yield
@@ -1290,7 +1303,7 @@ There exists $j_0$ such that for every $j\ge j_0$, the interval $(21j,40j]$ cont
 
 \Formal{\lean{exists\_prime\_window} (\lean{StructuralWindow.Goldbach.PrimeWindow}): combines
 Theorem~\ref{thm:psilower} with the prime-power correction, an explicit Chebyshev-margin constant
-$40A-21\log4>0$ (checked by \lean{native\_decide} on $3^{60}>2^{86}$), and
+$40A-21\log4>0$ (checked by \lean{norm\_num} on $3^{60}>2^{86}$), and
 $\log x/\sqrt x\to0$ (via Mathlib's \lean{isLittleO\_log\_rpow\_atTop}) to force
 $\vartheta(21j)<\vartheta(40j)$ for $j$ large, hence a prime strictly between.}
 
@@ -1332,8 +1345,7 @@ growing squarefree modulus $\mathrm{modulus}(m)=\prod_{p<m}p$ has totient densit
 $1-x\le e^{-x}$ and the divergence of $\sum1/p$), and feeding this into Mathlib's unconditional
 Legendre-sieve bound on the prime-counting function yields
 $\mathrm{anchor}(k)/k\to\infty$ (\lean{anchorSuperlinear},
-\lean{StructuralWindow.Goldbach.AnchorGrowth}, zero \texttt{sorry}, no
-\lean{native\_decide}) --- a qualitative statement with no explicit rate, superseded in strength
+\lean{StructuralWindow.Goldbach.AnchorGrowth}, zero \texttt{sorry}) --- a qualitative statement with no explicit rate, superseded in strength
 by Theorem~\ref{thm:geomclosed} but left in place as a second, independently-grounded witness
 that the cascade's anchors do grow.
 
@@ -1467,8 +1479,8 @@ $n\in[2P_{\min},P_{\min}+P_{\max}]$ has $p,q\in\mathrm{base}$ with $p+q=n$.
 
 \Formal{\lean{NecessityZoneCovered} (\lean{StructuralWindow.Goldbach.\allowbreak NecessityZoneCheck}), a
 decidable \lean{Prop} (finite \lean{Finset} conjunction/disjunction), checked by
-\lean{native\_decide} for every step of an explicit real cascade
-($\mathrm{anchor}=2,3,5,7,13,23,43,83,163,317$) --- the same epistemic status as the small-case
+kernel evaluation (\lean{decide +kernel}) for every step of an explicit real cascade
+($\mathrm{anchor}=2,3,5,7,13,23,43,83,163,317$; the steps $631$--$5003$ by the Python scans) --- the same epistemic status as the small-case
 Bertrand certificates of \S\ref{sec:bertrand}: a computational witness for concrete instances,
 not a theorem for all $k$. An explicit non-instance is included alongside the positive
 certificates (an old cascade step's base checked against a later step's, mismatched, zone) to
@@ -1533,14 +1545,13 @@ on their size.
 \end{theorem}
 
 \Formal{\lean{necessityZoneCovered\_primeBase\_iff\_goldbach\_on\_zone}
-(\lean{StructuralWindow.Goldbach.NecessityZoneCheck}), proved elementarily, no
-\lean{native\_decide}: since $n\le P_{\max}+2$ and any prime is $\ge2$, any representation
+(\lean{StructuralWindow.Goldbach.NecessityZoneCheck}), proved elementarily, without computation: since $n\le P_{\max}+2$ and any prime is $\ge2$, any representation
 $n=p+q$ forces $q=n-p\le n-2\le P_{\max}$ automatically, symmetrically for $p$ --- the
 restriction to a finite base is vacuous inside this zone. Consequently the
-\lean{native\_decide} certificates of Definition~\ref{def:necessitycovered} are not evidence of
+kernel-checked certificates of Definition~\ref{def:necessitycovered} are not evidence of
 a separate sieve-specific mechanism: they are direct, finite verifications of Goldbach's
 conjecture itself, at the ($\mathrm{anchor}=$ $2$, $3$, $5$, $7$, $13$, $23$, $43$, $83$, $163$,
-$317$, $631$, $1259$, $2503$, $5003$) range --- which lies far inside the conjecture's independent computational verification
+$317$ in Lean; $631$, $1259$, $2503$, $5003$ in Python) range --- which lies far inside the conjecture's independent computational verification
 ($n\lesssim4\times10^{18}$), so their agreement with "no gap" reflects a fact already
 established outside this project, not a new law of prime distribution discovered here.}
 
@@ -1580,7 +1591,87 @@ breakdown of Theorem~\ref{thm:diagonalsplit}), unproved in general, and --- by
 Theorem~\ref{thm:coverageisgoldbach} --- exactly as hard as the conjecture itself, not a distinct
 or lesser question.
 
-%======================================================================
+\subsection{Edge propagation: a second route through the same edge}
+\label{sec:edgepropagation}
+
+Theorem~\ref{thm:coverageisgoldbach} identifies coverage of a single zone with Goldbach's
+conjecture on that zone. Read along the growing base, the same identity becomes an exact
+induction, one prime at a time, and isolates where the open content sits.
+
+\begin{definition}[Edge coverage]\label{def:edgecovered}
+For $B\ge2$, the \emph{edge} of $B$ is \emph{covered}, $\mathrm{edgeCovered}(B)$, if every even
+$n$ with $4\le n\le B+3$ is a sum of two primes both at most $B$.
+\end{definition}
+
+\Formal{\lean{primeEdgeCovered} (\lean{StructuralWindow.Goldbach.\allowbreak EdgePropagation});
+\lean{Submission.edgeCovered} in the advertised surface.}
+
+The edge is $B+3$ rather than the $B+2$ of Theorem~\ref{thm:additiveselfcontained}: a
+representation of an even $n\le B+3$ never needs a summand above $B$, since the only candidate,
+$B+1$ paired with $2$, would make $B+1$ an even prime; and when $B$ is an odd prime, the edge
+$B+3$ itself has the pair $(B,3)$.
+
+\begin{theorem}[Goldbach as edge coverage]\label{thm:goldbachedge}
+Every even $n\ge4$ is a sum of two primes if and only if $\mathrm{edgeCovered}(B)$ holds for every
+$B\ge2$.
+\end{theorem}
+
+\begin{proof}
+If Goldbach holds and $n\le B+3$ is even with $n=p+q$, then $p\le n-2\le B+1$; equality $p=B+1$
+forces $q=2$, so $p=n-2$ would be an even prime, impossible for $B\ge2$. Hence $p\le B$, and
+symmetrically $q\le B$. Conversely, $\mathrm{edgeCovered}(n)$ contains $n$ itself.
+\end{proof}
+
+\Formal{\lean{goldbach\_iff\_forall\_primeEdgeCovered}
+(\lean{StructuralWindow.Goldbach.\allowbreak EdgePropagation}); advertised as
+\lean{Submission.goldbach\_iff\_forall\_edgeCovered}.}
+
+\begin{theorem}[Edge propagation across consecutive primes]\label{thm:edgestep}
+Let $r\ge3$ and let $s$ be the next prime after $r$. Then $\mathrm{edgeCovered}(s)$ holds if and
+only if $\mathrm{edgeCovered}(r)$ holds and every even $n$ with $r+3<n<s+3$ is a sum of two primes
+both at most $r$.
+\end{theorem}
+
+\begin{proof}
+The new edge $s+3$ has the pair $(s,3)$. An even target $n<s+3$ that has a representation at all
+has one inside the base $\le s$ (Theorem~\ref{thm:goldbachedge}); if it used $s$, its partner
+would be $n-s<3$, hence $2$, making $n$ odd. So every interior target is built from primes $\le r$,
+and $s$ arrives too late to build any of them. The converse is immediate.
+\end{proof}
+
+\Formal{\lean{primeEdgeCovered\_next\_iff} (\lean{StructuralWindow.Goldbach.\allowbreak EdgePropagation}),
+resting on \lean{microstep\_rep\_is\_old} (\lean{StructuralWindow.Goldbach.\allowbreak Microstep});
+advertised as \lean{Submission.edgeCovered\_next\_iff}. The same identity along one step of the
+cascade, where the new base also contains every prime strictly between two anchors, is
+\lean{cascadeEdgeCovered\_succ\_iff}.}
+
+The newly exposed targets are $r+c$ with odd offsets $3\le c\le s-r+1$. A prime offset is covered
+at once by the pair $(r,c)$, since $c\le r$. When every admissible offset is prime the whole layer
+is covered:
+
+\begin{theorem}[Small gaps propagate]\label{thm:smallgap}
+If $r\ge3$ is prime, $s$ is the next prime and $s-r\le6$, then every even $n$ with $r+2<n\le s+2$
+is a sum of two primes both at most $r$.
+\end{theorem}
+
+\begin{proof}
+Here $n=r+c$ with $c$ odd and $3\le c\le7$, so $c\in\{3,5,7\}$ is prime.
+\end{proof}
+
+\Formal{\lean{small\_gap\_exposed\_layer\_covered}
+(\lean{StructuralWindow.Goldbach.\allowbreak SmallGapPropagation}); advertised as
+\lean{Submission.small\_gap\_layer\_covered}.}
+
+Theorems~\ref{thm:goldbachedge}--\ref{thm:smallgap} reduce Goldbach's conjecture to the layers
+opened by prime gaps $s-r\ge8$. The first composite offset is $c=9$, at gap $8$; there the target
+$r+9$ has no representation through $r$, and every representation inside the base must use two
+primes congruent to $1\pmod3$ (\lean{StructuralWindow.Goldbach.\allowbreak GapEightResidues}), since
+$r\equiv2\pmod3$ when $r$ and $r+8$ are both prime. Counting does not replace coverage on these
+layers: on the cascade step $23\to43$ the old base supplies $14$ pairs landing in a layer of $10$
+even targets, yet none of them sums to $44$ (\lean{StructuralWindow.Goldbach.\allowbreak
+CascadeAggregateCollision}). The open content of this route is therefore localized to the
+composite offsets of gaps of at least $8$, measured layer by layer against the base below them.
+
 \section{Summary of Results and Scope}
 
 \paragraph{What is proved, cited, and open.} Bertrand's postulate (\S\ref{sec:bertrand}) is
@@ -1594,13 +1685,18 @@ each citation is pushed through (Theorem~\ref{thm:widenmono}) is proved here and
 independently at each exponent. Legendre's conjecture (\S\ref{sec:legendre}) is open, and the
 formalization makes no claim toward closing it: what is proved is exactly the reduction to the
 general law's bottom edge, and the small-anchor and concrete-window verifications that show the
-mechanism is not vacuous. Goldbach's conjecture (\S\ref{sec:goldbach}) is reduced, completely
-and machine-checked, to the single Open Estimate~\ref{est:stepbound}: the companion anchor-growth
-estimate the reduction originally needed (Open Estimate~\ref{est:doubling}, literal rate $2$) is
-generalized to a fixed achievable rate (Definition~\ref{def:geomrate}) and closed unconditionally
-at $r=41/40$ (Theorem~\ref{thm:geomclosed}), entirely from an elementary Chebyshev--Sylvester
-estimate, no Prime Number Theorem input; no proof of Goldbach's conjecture is claimed or implied
-anywhere in this paper.
+mechanism is not vacuous. For Goldbach's conjecture (\S\ref{sec:goldbach}) two routes are machine-checked. Edge
+propagation (\S\ref{sec:edgepropagation}): Goldbach is equivalent to the coverage of every edge
+$[4,B+3]$ (Theorem~\ref{thm:goldbachedge}), the edge propagates across consecutive primes exactly
+when the new interior layer is covered by the old base (Theorem~\ref{thm:edgestep}), and gaps of
+at most $6$ propagate unconditionally (Theorem~\ref{thm:smallgap}); the open content is the layers
+opened by gaps of at least $8$. The moving ceiling (\S\ref{sec:goldbachwitness}): a witness bound
+polynomial in the cascade step (Open Estimate~\ref{est:stepbound}, which itself contains Goldbach,
+Remark~\ref{rem:stepboundcontains}) gives a polylogarithmic witness bound, using the geometric
+growth of the cascade closed unconditionally at $r=41/40$ (Theorem~\ref{thm:geomclosed}) from an
+elementary Chebyshev--Sylvester estimate. The ratio $41/40$ is not sharp: the cascade is OEIS
+A006992 \cite{oeisA006992}, and with the Prime Number Theorem its ratio tends to $2$. No proof of Goldbach's
+conjecture is claimed or implied anywhere in this paper.
 
 \paragraph{One class, several methods.} The instances above are not independent formalizations
 sharing a family resemblance in their write-ups: \lean{StructuralWindow.Core} (the window/void
@@ -1617,8 +1713,12 @@ kept independent on purpose (Remark~\ref{rem:redundancy}).
 --- Definition~\ref{def:thetaanchor} fixes one, unconditionally, at every exponent --- but the
 threshold $A_0$ in Fact~\ref{fact:thetacert} itself, which no source consulted for this paper
 computes explicitly at any of the four historical exponents. For
-Goldbach, the anchor-growth side of the reduction is now closed (Theorem~\ref{thm:geomclosed}),
-so the single remaining task is Open Estimate~\ref{est:stepbound} itself: it is structurally
+Goldbach, the edge-propagation route asks for a measurement this paper does not yet have: for
+every prime gap $s-r\ge8$, the smallest prime $p$ with $r+c-p$ prime and at most $r$, for each
+composite offset $c$, as a function of the gap and of $\log r$; the targets are local to the gap,
+so the measurement runs inside the sieved segment around $r$. On the moving-ceiling route, the
+anchor-growth side is closed (Theorem~\ref{thm:geomclosed}), so the remaining task there is Open
+Estimate~\ref{est:stepbound} itself: it is structurally
 analogous to open least-witness questions elsewhere in analytic number theory, and no route to it
 is proposed here beyond the numerical evidence already reported. A secondary, purely quantitative
 direction is sharpening the achievable rate: the $\nu_2$ scheme's margin
