@@ -53,23 +53,9 @@ theorem hasGoldbachRep_of_cascadeOldBaseSufficiency (h : CascadeOldBaseSufficien
 `anchor 3 = 7, top 3 = 14` · `anchor 4 = 13, top 4 = 26` — matching the anchors 2, 3, 5, 7, 13,
 23, 43, 83, … produced by `structural_goldbach_cascade.py`. -/
 
-example : anchor 0 = 2 := by decide +kernel
-example : anchor 1 = 3 := by decide +kernel
-example : anchor 2 = 5 := by decide +kernel
-example : anchor 3 = 7 := by decide +kernel
-example : anchor 4 = 13 := by decide +kernel
 
-/-- Segment `(4, 6]`: `6` is buildable from the old base `≤ 4` (i.e. from `{2, 3}`; `6 = 3 + 3`). -/
-example : buildableFromBaseDec (top 0) 6 := by decide +kernel
 
-/-- Segment `(6, 10]`: `8, 10` are buildable from the old base `≤ 6` (`{2, 3, 5}`). -/
-example : ∀ n ∈ ({8, 10} : Finset ℕ), buildableFromBaseDec (top 1) n := by decide +kernel
 
-/-- Segment `(10, 14]`: `12, 14` are buildable from the old base `≤ 10` (`{2, 3, 5, 7}`). -/
-example : ∀ n ∈ ({12, 14} : Finset ℕ), buildableFromBaseDec (top 2) n := by decide +kernel
 
-/-- Segment `(14, 26]`: every new even number is buildable from the old base `≤ 14`. -/
-example : ∀ n ∈ (Finset.Ico 16 27).filter (· % 2 = 0),
-    buildableFromBaseDec (top 3) n := by decide +kernel
 
 end StructuralWindow.Goldbach

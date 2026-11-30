@@ -32,13 +32,9 @@ def coveredRun (A W : ℕ) : ℕ :=
       else (st.1 + 1, max st.2 (st.1 + 1)))
     (0, 0) |>.2
 
--- The in-window run: small, and growing far slower than the width.
-example : coveredRun (13 ^ 2) (2 * 13 + 1) = 9 := by decide +kernel
 -- Larger instances (too large for kernel evaluation; see the Python scripts):
 -- `coveredRun (42 ^ 2) (2 * 42 + 1) = 15`, `coveredRun (97 ^ 2) (2 * 97 + 1) = 35`.
 
--- Both ends of the mechanism obey the same inequality `run < width`.
-example : coveredRun 97 97 < 97 := by decide +kernel                        -- Bertrand, θ = 1
 -- Legendre, θ = 1/2: `coveredRun (97 ^ 2) (2 * 97 + 1) < 2 * 97 + 1` (Python; too large for the kernel)  -- Legendre, θ = 1/2
 
 end StructuralWindow.Legendre

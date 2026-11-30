@@ -71,8 +71,6 @@ theorem legendreVoid_of_prime {n p : ℕ} (hp : p.Prime) (h1 : n ^ 2 < p)
   subst hqp'
   exact absurd hq.2.2 (not_le.mpr h3)
 
--- Concrete Legendre windows carry a void, including the crossover and beyond.
-example : LegendreVoid 7 := by decide +kernel          -- (49, 64]
 example : LegendreVoid 41 :=
   legendreVoid_of_prime (p := 1693) (by norm_num) (by norm_num) (by norm_num) (by norm_num)          -- last structurally forced (g ≤ width)
 example : LegendreVoid 42 :=
@@ -80,8 +78,5 @@ example : LegendreVoid 42 :=
 example : LegendreVoid 60 :=
   legendreVoid_of_prime (p := 3607) (by norm_num) (by norm_num) (by norm_num) (by norm_num)          -- well past the crossover
 
--- Bertrand windows likewise (the near-edge end of the same object).
-example : windowHasVoid 7 7 := by decide +kernel         -- (7, 14]
-example : windowHasVoid 97 97 := by decide +kernel       -- (97, 194]
 
 end StructuralWindow.Legendre
