@@ -33,7 +33,7 @@ project:
   repository_role: >
     Substantive development: this repository contains the Lean development (`StructuralWindow/`),
     the advertised surface (`Challenge.lean`, `Solution.lean`), the accompanying paper
-    (`LaTex/A Structural Window.tex`; Zenodo, doi:10.5281/zenodo.24682734) and the Python scripts behind the measurements it reports
+    (`LaTex/A Structural Window.tex`; Zenodo, doi:10.5281/zenodo.24683322) and the Python scripts behind the measurements it reports
     (`python/`).
 
 classification:
@@ -192,12 +192,12 @@ review:
 alignment:
   namespace: "StructuralWindow"
   statements:
-    - source: "A Structural Window (doi:10.5281/zenodo.24682734), Section 'Goldbach: the same sieve, a different query', subsections 'The reduction to a single remaining estimate' and 'Unconditional closure of the anchor-growth estimate'"
+    - source: "A Structural Window (doi:10.5281/zenodo.24683322), Section 'Goldbach: the same sieve, a different query', subsections 'The reduction to a single remaining estimate' and 'Unconditional closure of the anchor-growth estimate'"
       lean: "Submission.smallWitness_of_witnessStepBound / StructuralWindow.Goldbach.smallWitness_of_stepBound"
       module: "Challenge.lean, Solution.lean, StructuralWindow/Goldbach/AnchorGeometric.lean"
       status: "proved"
       note: "The paper states the reduction (Theorem 'Moving-ceiling bridge, generalized') and the rate 41/40 (Theorem 'Anchor geometric rate, closed')."
-    - source: "A Structural Window (doi:10.5281/zenodo.24682734), Theorem 'Goldbach as edge coverage', subsection 'Edge propagation: a second route through the same edge'"
+    - source: "A Structural Window (doi:10.5281/zenodo.24683322), Theorem 'Goldbach as edge coverage', subsection 'Edge propagation: a second route through the same edge'"
       lean: "Submission.goldbach_iff_forall_edgeCovered / StructuralWindow.Goldbach.goldbach_iff_forall_primeEdgeCovered"
       module: "Challenge.lean, Solution.lean, StructuralWindow/Goldbach/EdgePropagation.lean"
       status: "proved"
