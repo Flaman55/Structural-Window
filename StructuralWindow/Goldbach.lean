@@ -26,6 +26,7 @@ public import StructuralWindow.Goldbach.PrimeCountingBound
 public import StructuralWindow.Goldbach.DiagonalSplit
 public import StructuralWindow.Goldbach.WitnessStepCertificates
 public import StructuralWindow.Goldbach.ReflectedWindow
+public import StructuralWindow.Goldbach.ShiftedWindowBound
 public import StructuralWindow.Goldbach.CascadeAggregateCollision
 public import StructuralWindow.Goldbach.OverlapNewPrimeExample
 public import StructuralWindow.Goldbach.EdgePropagation

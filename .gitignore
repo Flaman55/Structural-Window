@@ -43,3 +43,4 @@ __pycache__/
 /wsl-preflight-native.sh
 /tokens_ssto.yaml
 /.cache/
+/scan/results/
