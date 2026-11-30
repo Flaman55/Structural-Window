@@ -85,7 +85,11 @@ addition (the smallest and largest sums two base primes can form), not chosen. O
 summand above $B$. We show that Goldbach's conjecture is equivalent to the coverage of every such
 edge, that the edge propagates from one prime to the next exactly when the newly exposed layer is
 covered by the old base, and that gaps of at most $6$ propagate unconditionally, which localizes
-the open content to the layers opened by prime gaps of at least $8$. Along the Bertrand cascade we
+the open content to the layers opened by prime gaps of at least $8$. Reflecting the primes below a
+target turns Goldbach into a covering statement of Bertrand's type: a target has no representation
+exactly when the active base covers every position of its reflected window, and on a layer this
+window is the shifted set $\{c+k : r-k\text{ prime}\}$; a bound $k\le C\log^2r$ on its first void
+implies Goldbach, and is measured across ten scales up to $10^{18}$ without exception. Along the Bertrand cascade we
 further show that a Goldbach witness bounded polynomially in the cascade step is bounded
 polylogarithmically in $n$, using an unconditional geometric lower bound on the cascade proved
 from an explicit, elementary Chebyshev--Sylvester estimate. No proof of Goldbach's conjecture is
@@ -1672,6 +1676,219 @@ even targets, yet none of them sums to $44$ (\lean{StructuralWindow.Goldbach.\al
 CascadeAggregateCollision}). The open content of this route is therefore localized to the
 composite offsets of gaps of at least $8$, measured layer by layer against the base below them.
 
+\subsection{Reflected and shifted windows: Goldbach as a Bertrand covering}
+\label{sec:reflected}
+
+Bertrand's postulate is a statement that a window is never fully covered: some position of
+$(n,2n]$ escapes every prime of the active base. The additive readout of the same base has the
+same shape once the window is chosen correctly. For a target $t$, reflect the primes below it.
+
+\begin{definition}[Reflected window]\label{def:reflected}
+The \emph{reflected window} of $t$ is $R(t)=\{t-p : p \text{ prime},\ p\le t-2\}$. A position
+$q\in R(t)$ is a \emph{void} of $R(t)$ if $q\ge2$ and no prime $\ell\in\mathrm{activeBase}(t)$
+with $\ell\ne q$ divides $q$.
+\end{definition}
+
+\begin{theorem}[Goldbach is a void in the reflected window]\label{thm:reflected}
+For $q\le t$, $q$ is a void of $R(t)$ if and only if $q$ is prime. Consequently $t$ is a sum of
+two primes if and only if $R(t)$ has a void, and $t$ has no such representation if and only if
+every position $q\in R(t)$ is divided by a prime $\ell\ne q$ of the active base of $t$. The same
+holds inside a base $\le B$: $\mathrm{additiveSelfContained}(B,t)$ holds if and only if the
+window $\{t-p : p\text{ prime},\ t-B\le p\le B\}$ has a void.
+\end{theorem}
+
+\begin{proof}
+A composite $q\le t$ has its least prime factor $\ell\le\sqrt q\le\sqrt t$, so $\ell$ lies in the
+active base and $\ell\ne q$; a prime $q$ is divisible by no base prime other than itself. This is
+the least-prime-factor fact of Theorem~\ref{thm:engine}, read on the reflected set.
+\end{proof}
+
+\Formal{\lean{prime\_iff\_reflVoid}, \lean{hasGoldbachRep\_iff\_reflected\_hasVoid},
+\lean{not\_hasGoldbachRep\_\allowbreak iff\_reflected\_covered},
+\lean{additiveSelfContained\_\allowbreak iff\_reflected\_hasVoid}
+(\lean{StructuralWindow.Goldbach.\allowbreak ReflectedWindow}).}
+
+Bertrand excludes full covering of an interval of consecutive integers; a counterexample to
+Goldbach would be a full covering of the reflected window, whose positions are the primes below
+$t$, reflected. The base and the void condition are the same; only the covered set differs.
+
+On the layers of \S\ref{sec:edgepropagation} the reflected window takes a concrete form. Let
+$r<s$ be consecutive primes and $n=r+c$ an interior target, $c$ odd. Writing the larger summand
+as $r-k$, a representation is a step $k$ down the base at which $c+k$ is also prime.
+
+\begin{definition}[Shifted window]\label{def:shifted}
+For $c\le r$, the \emph{shifted window} of the layer target $r+c$ is
+$S(r,c)=\{c+k : 0\le k\le r-c,\ r-k\text{ prime}\}$.
+\end{definition}
+
+\begin{theorem}[Layer targets as shifted windows]\label{thm:shifted}
+Let $c\le r$. Then $r+c$ is a sum of two primes both at most $r$ if and only if some
+$k\le r-c$ makes both $r-k$ and $c+k$ prime. For $2\le c\le r$, $r+c$ has no such representation
+if and only if every position $m\in S(r,c)$ is divided by a prime $\ell\ne m$ of the active base
+of $r+c$. For consecutive primes $3\le r<s$, $\mathrm{edgeCovered}(s)$ holds if and only if
+$\mathrm{edgeCovered}(r)$ holds and, for every odd $c$ with $3<c$ and $r+c<s+3$, the shifted
+window $S(r,c)$ has a void.
+\end{theorem}
+
+\begin{proof}
+The first statement is the substitution $q=r-k$, $p=c+k$. The second is
+Theorem~\ref{thm:reflected} on $S(r,c)\subseteq[c,r]$. The third combines the second with
+Theorem~\ref{thm:edgestep}.
+\end{proof}
+
+\Formal{\lean{layer\_rep\_iff\_shift}, \lean{not\_layer\_rep\_iff\_shifted\_covered},
+\lean{primeEdgeCovered\_\allowbreak next\_iff\_shifted}
+(\lean{StructuralWindow.Goldbach.\allowbreak ReflectedWindow}).}
+
+\begin{remark}\label{rem:minimalpartition}
+On a layer target the walk down the shifted window finds the \emph{minimal Goldbach partition}.
+Every representation $r+c=p+q$ with $q\ge p$ has $q\le r$: the target satisfies $r+c\le s+1$,
+no prime lies strictly between $r$ and $s$, and $q=s$ would leave $p\le1$. Hence $p\ge c$. Walking $k=0,1,2,\dots$
+with $q=r-k$ decreasing and $p=c+k$ increasing, the first $k$ with both prime gives the smallest
+admissible $p$, so $c+k^\ast=p(r+c)$ in the notation of \cite{oliveiraesilva2014}. A bound on $k^\ast$
+is therefore a bound on the minimal Goldbach partition restricted to layer targets.
+\end{remark}
+
+The quantitative form of the open content is a bound on how far down the base the first void
+lies.
+
+\begin{openestimate}[Shifted-window bound]\label{est:shifted}
+There is a constant $C$ such that for all consecutive primes $3\le r<s$ and every odd
+$3\le c\le s-r+1$ there is $k\le C\log^2 r$ with $k\le r-c$, $r-k$ prime and $c+k$ prime.
+\end{openestimate}
+
+\begin{theorem}[The shifted-window bound implies Goldbach]\label{thm:shiftedgoldbach}
+If Open Estimate~\ref{est:shifted} holds for some $C$, then every even $n\ge4$ is a sum of two
+primes; moreover every layer target $r+c$ then has a representation $p+q$ with $q\le r$ and
+$p\le c+C\log^2r$.
+\end{theorem}
+
+\begin{proof}
+By strong induction on primes $s\ge3$: $\mathrm{edgeCovered}(3)$ holds ($4=2+2$, $6=3+3$), and
+for $s\ge5$ the previous prime $r\ge3$ exists, its edge is covered by induction, and every odd
+offset of the new layer has a void in its shifted window by the estimate, so
+Theorem~\ref{thm:shifted} propagates the edge to $s$. Every $B\ge2$ lies below some prime, and
+edge coverage passes down to smaller bases; Theorem~\ref{thm:goldbachedge} concludes.
+\end{proof}
+
+\Formal{\lean{ShiftedWindowBound}, \lean{goldbach\_of\_shiftedWindowBound},
+\lean{primeEdgeCovered\_of\_shiftedWindowBound}, \lean{layer\_witness\_le}
+(\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowBound}).}
+
+As with Remark~\ref{rem:stepboundcontains}, Open Estimate~\ref{est:shifted} asserts a
+representation for every layer target and so contains Goldbach's conjecture; the theorem is
+a reduction, not a proof. What it adds over Open Estimate~\ref{est:stepbound} is locality: the
+estimate is indexed by a single prime gap and the base directly below it, with no cascade, and
+its scale $\log^2r$ is the one at which it can be measured.
+
+\subsection{Measuring the shifted windows}
+\label{sec:shiftedmeasure}
+
+\Open{All figures in this subsection are numerical. The scan programs are
+\lean{scan/layer\_witness.c} and \lean{scan/layer\_hazard.c} in the repository.}
+
+\paragraph{Setup.} At each scale $X=10^9,10^{10},\dots,10^{18}$ the window $[X,X+10^8)$ is
+sieved; for every pair of consecutive primes $r<s$ in it with $s-r\ge8$ and every composite odd
+offset $c\le s-r+1$ (the only offsets not covered by Theorem~\ref{thm:smallgap} and the pair
+$(r,c)$), the scan walks down the shifted window and records the first void: the distance
+$k^\ast$ and the position $j^\ast$ of $r-k^\ast$ among the primes below $r$ ($j^\ast=1$ is the
+prime just below $r$; $k=0$ never succeeds, since $c$ is composite).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{rrrrrrr}
+scale & layers & composite offsets & worst $k^\ast$ & $\max k^\ast/\log^2r$ & worst $j^\ast$ & mean $j^\ast$\\
+\hline
+$10^{9}$ & 3\,655\,656 & 16\,884\,405 & 1388 & 3.20 & 60 & 2.64\\
+$10^{10}$ & 3\,393\,197 & 17\,667\,361 & 1524 & 2.87 & 57 & 2.71\\
+$10^{11}$ & 3\,160\,239 & 18\,360\,812 & 1768 & 2.76 & 64 & 2.77\\
+$10^{12}$ & 2\,953\,687 & 18\,977\,755 & 1942 & 2.54 & 67 & 2.83\\
+$10^{13}$ & 2\,773\,943 & 19\,519\,498 & 2388 & 2.67 & 74 & 2.89\\
+$10^{14}$ & 2\,610\,803 & 20\,018\,639 & 2334 & 2.25 & 73 & 2.94\\
+$10^{15}$ & 2\,464\,833 & 20\,471\,493 & 2660 & 2.23 & 76 & 2.99\\
+$10^{16}$ & 2\,337\,793 & 20\,878\,884 & 2692 & 1.98 & 71 & 3.03\\
+$10^{17}$ & 2\,221\,282 & 21\,257\,041 & 3280 & 2.14 & 74 & 3.07\\
+$10^{18}$ & 2\,114\,791 & 21\,609\,224 & 3742 & 2.18 & 81 & 3.11\\
+\end{tabular}
+\caption{First voids of the shifted windows, windows $[X,X+10^8)$, gaps $s-r\ge8$, composite odd
+offsets. No offset needed $k>10^6$; no failure occurred.}
+\label{tab:shifted}
+\end{table}
+
+Across about $1.95\times10^8$ composite offsets there is no failure. The worst $k^\ast$ grows
+from $1388$ to $3742$ while $\log^2r$ grows from $433$ to $1718$, so $\max k^\ast/\log^2r$ falls
+from $3.2$ to $2.2$. The worst $c+k^\ast$ at $10^{18}$ is $3769$, below the largest minimal
+Goldbach partition $9781$ found up to $4\cdot10^{18}$ \cite{oliveiraesilva2014}, as
+Remark~\ref{rem:minimalpartition} requires. The windows cover $10^8$ numbers per scale and are
+not exhaustive; the constant $C$ of Open Estimate~\ref{est:shifted} must also cover all small
+$r$, which this scan does not check.
+
+\paragraph{The gap does not set the depth.} The largest $k^\ast$ per gap size shows no growth
+with the gap: at $10^{18}$ the worst value occurs at gap $30$, and for gaps beyond $200$ the
+maxima are smaller, those layers being rare. The first void is reached within a few primes of
+$r$: at $10^{18}$, $j^\ast=1$ for $38.6\%$ of offsets and $j^\ast\le5$ for $85.3\%$; the
+ratio $P(j^\ast=j+1)/P(j^\ast=j)$ rises from $0.53$ at $j=1$ to about $0.78$ at $j=20$, so
+the tail is close to geometric.
+
+\paragraph{Hit rate per position.} At each step $j$ of the walk, $r-k$ is prime by construction
+and the trial succeeds when $m=c+k$ is prime. Two predictions are compared with the observed
+successes: $p_0=2/\log m$ (the density of primes among odd $m$), and
+$p_S=p_0\prod_{3\le p\le1000}f_p(n)$, $f_p=p/(p-1)$ if $p\mid n$ and $p(p-2)/(p-1)^2$
+otherwise, the local factor of the singular series of \cite{hardylittlewood1923} (when $p\mid n$,
+$m=n-q$ is never divisible by $p$; otherwise it is excluded by one residue out of $p-1$). Write
+$\kappa_0$ and $\kappa_S$ for the ratios of observed to predicted successes.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{rcccccc}
+scale & $\kappa_0$ & $\kappa_S$ & $\kappa_0$, $3\nmid n$ & $\kappa_S$, $3\nmid n$ & $\kappa_0$, $3\mid n$ & $\kappa_S$, $3\mid n$\\
+\hline
+$10^{9}$ & 0.785 & 1.016 & 0.744 & 1.018 & 1.411 & 1.006\\
+$10^{12}$ & 0.784 & 1.005 & 0.735 & 1.007 & 1.402 & 0.997\\
+$10^{15}$ & 0.784 & 0.998 & 0.729 & 0.999 & 1.397 & 0.991\\
+$10^{18}$ & 0.785 & 0.994 & 0.726 & 0.995 & 1.393 & 0.986\\
+\end{tabular}
+\caption{Observed over predicted successes per step of the walk, all steps up to and including
+the first void.}
+\label{tab:kappa}
+\end{table}
+
+The naive rate is off by a constant factor, $\kappa_0\approx0.785$ at every scale; the local
+correction removes it, $\kappa_S$ moving from $1.016$ to $0.994$. The prime $3$ alone accounts
+for the split between classes: $\kappa_0(3\mid n)/\kappa_0(3\nmid n)\approx1.9$, against the
+ratio $f_3(3\mid n)/f_3(3\nmid n)=2$. Between $91\%$ and $94\%$ of the steps belong to targets with
+$3\nmid n$. Along the walk $\kappa_S$ rises slightly with $j$: at $10^{18}$ it is $0.968$ at
+$j=1$, $1.005$ at $j=3$, $1.045$ at $j=10$ and $1.066$ at $j=20$, the rise flattening with scale.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{rccccccc}
+scale & $[8,16)$ & $[16,32)$ & $[32,64)$ & $[64,128)$ & $[128,256)$ & $[256,512)$ & $[512,1024)$\\
+\hline
+$10^{9}$ & 0.905 & 1.177 & 0.903 & 1.052 & 1.048 & 1.098 & 1.020\\
+$10^{12}$ & 0.895 & 1.178 & 0.900 & 1.023 & 1.018 & 1.069 & 1.008\\
+$10^{15}$ & 0.884 & 1.179 & 0.897 & 1.006 & 1.000 & 1.053 & 1.002\\
+$10^{18}$ & 0.883 & 1.182 & 0.897 & 0.996 & 0.990 & 1.042 & 0.997\\
+\end{tabular}
+\caption{$\kappa_S$ by the size of the shifted position $m=c+k$, targets with $3\nmid n$.
+Restricting the product to the primes active at $m$ ($p^2\le m$) changes every entry by at most
+$0.004$.}
+\label{tab:kappam}
+\end{table}
+
+\paragraph{Where the deviation sits.} Binned by $m$ (Table~\ref{tab:kappam}), the deviation
+splits into two regimes. For $m<64$ the ratio swings by up to $18\%$ and is the same to two
+decimals at every scale from $10^9$ to $10^{18}$; for $m\ge64$ it is within a few percent of $1$
+and approaches $1$ as the scale grows. An interpretation, not tested further here: below $64$
+only the primes $3$, $5$ and $7$ are active at $m$, so whether $m$ is prime is fixed by one or
+two residues and a smooth density cannot describe it; the deviation there is a property of the
+small positions themselves, not of the scale. For the estimate the relevant fact is that the
+smallest ratio, about $0.88$, is reached in this fixed small-$m$ regime and does not decrease
+with the scale; it enters Open Estimate~\ref{est:shifted} as a constant factor in $C$.
+
 \section{Summary of Results and Scope}
 
 \paragraph{What is proved, cited, and open.} Bertrand's postulate (\S\ref{sec:bertrand}) is
@@ -1690,7 +1907,11 @@ propagation (\S\ref{sec:edgepropagation}): Goldbach is equivalent to the coverag
 $[4,B+3]$ (Theorem~\ref{thm:goldbachedge}), the edge propagates across consecutive primes exactly
 when the new interior layer is covered by the old base (Theorem~\ref{thm:edgestep}), and gaps of
 at most $6$ propagate unconditionally (Theorem~\ref{thm:smallgap}); the open content is the layers
-opened by gaps of at least $8$. The moving ceiling (\S\ref{sec:goldbachwitness}): a witness bound
+opened by gaps of at least $8$. In the reflected window (\S\ref{sec:reflected}) the failure of a
+target is the full covering of its shifted window by the active base, the additive counterpart of
+a Bertrand window without a void (Theorems~\ref{thm:reflected} and~\ref{thm:shifted}), and a bound
+$C\log^2r$ on the first void (Open Estimate~\ref{est:shifted}) implies Goldbach
+(Theorem~\ref{thm:shiftedgoldbach}); it is measured, not proved (\S\ref{sec:shiftedmeasure}). The moving ceiling (\S\ref{sec:goldbachwitness}): a witness bound
 polynomial in the cascade step (Open Estimate~\ref{est:stepbound}, which itself contains Goldbach,
 Remark~\ref{rem:stepboundcontains}) gives a polylogarithmic witness bound, using the geometric
 growth of the cascade closed unconditionally at $r=41/40$ (Theorem~\ref{thm:geomclosed}) from an
@@ -1713,10 +1934,11 @@ kept independent on purpose (Remark~\ref{rem:redundancy}).
 --- Definition~\ref{def:thetaanchor} fixes one, unconditionally, at every exponent --- but the
 threshold $A_0$ in Fact~\ref{fact:thetacert} itself, which no source consulted for this paper
 computes explicitly at any of the four historical exponents. For
-Goldbach, the edge-propagation route asks for a measurement this paper does not yet have: for
-every prime gap $s-r\ge8$, the smallest prime $p$ with $r+c-p$ prime and at most $r$, for each
-composite offset $c$, as a function of the gap and of $\log r$; the targets are local to the gap,
-so the measurement runs inside the sieved segment around $r$. On the moving-ceiling route, the
+Goldbach, the edge-propagation route now has its measurement (\S\ref{sec:shiftedmeasure}): the
+first void of the shifted window lies at $k^\ast\le3.2\log^2r$ in every sampled layer, the depth
+does not grow with the gap, and the hit rate per step matches the local singular-series factors
+to within $2\%$ in aggregate, with a fixed, scale-independent deviation at the smallest positions. What remains is Open Estimate~\ref{est:shifted}
+itself, a statement about the minimal Goldbach partition of layer targets. On the moving-ceiling route, the
 anchor-growth side is closed (Theorem~\ref{thm:geomclosed}), so the remaining task there is Open
 Estimate~\ref{est:stepbound} itself: it is structurally
 analogous to open least-witness questions elsewhere in analytic number theory, and no route to it
