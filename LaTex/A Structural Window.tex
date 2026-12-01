@@ -1610,10 +1610,13 @@ $n$ with $4\le n\le B+3$ is a sum of two primes both at most $B$.
 \Formal{\lean{primeEdgeCovered} (\lean{StructuralWindow.Goldbach.\allowbreak EdgePropagation});
 \lean{Submission.edgeCovered} in the advertised surface.}
 
-The edge is $B+3$ rather than the $B+2$ of Theorem~\ref{thm:additiveselfcontained}: a
-representation of an even $n\le B+3$ never needs a summand above $B$, since the only candidate,
-$B+1$ paired with $2$, would make $B+1$ an even prime; and when $B$ is an odd prime, the edge
-$B+3$ itself has the pair $(B,3)$.
+The natural form of the edge is $2+B$, the additive counterpart of Bertrand's $2\cdot B$: in
+both readouts the smallest prime acts on the top of the base, once by multiplication and once by
+addition (Theorem~\ref{thm:additiveselfcontained}). For an odd prime $B$ the two values $B+2$ and
+$B+3$ state the same thing: $B+2$ is odd, so the only even target the edge $B+3$ adds is $B+3$
+itself, which the pair $(B,3)$ always closes. The formal statement uses the larger value $B+3$, so that this
+target is included explicitly; in either form a representation of an even $n\le B+3$ never needs a summand above $B$, since the only
+candidate, $B+1$ paired with $2$, would make $B+1$ an even prime.
 
 \begin{theorem}[Goldbach as edge coverage]\label{thm:goldbachedge}
 Every even $n\ge4$ is a sum of two primes if and only if $\mathrm{edgeCovered}(B)$ holds for every
