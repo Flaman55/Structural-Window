@@ -17,6 +17,12 @@ A layer target `r + c` is reached by a step `k` down the base with `r - k` and `
 * `dead_ring`: a prime `ℓ` dividing the target `r + c` cannot block any step. If `ℓ ∣ c + k` and
   `ℓ ∣ r + c`, then `ℓ` divides the prime `r - k`, so `ℓ = r - k`: the blocking class of `ℓ` is the
   class that primality of `r - k` already excludes.
+* `prime_sub_iff_avoids`, `layer_rep_iff_tail`: a witness is a prime `q = r - k` of the tail of
+  the base that avoids the class of the target modulo each prime `ℓ` with `ℓ² ≤ c + k`; the small
+  summand is decided by the small rings alone, read on the large summand.
+* `mod_eq_of_add_of_lt`, `hasGoldbachRep_iff_residue`: past the midpoint the partner of a
+  prime `q` is the remainder `n % q`; Goldbach is a prime remainder of `n` modulo a prime in
+  `(n/2, n]`, or `n/2` prime.
 * `half_walk`: the walk down the shifted window can stop at the midpoint `2k ≤ r - c`, where the
   two summands meet; past it every pair repeats in reverse order.
 * `witness_le_prev`, `gap_below_le_of_shiftedWindowBound`: for a composite offset the first step
@@ -55,6 +61,79 @@ theorem half_walk {r c : ℕ} (hc : c ≤ r) :
       · rwa [show c + (r - c - k) = r - k by omega]
   · rintro ⟨k, hk, hq, hp⟩
     exact ⟨k, by omega, hq, hp⟩
+
+/-- **Primality of the small summand is decided by the small rings, read on the large summand.**
+For `q ≤ n`, the number `n - q` is prime exactly when it is at least `2` and, for every prime `ℓ`
+with `ℓ² ≤ n - q`, the large summand `q` avoids the class of `n` modulo `ℓ`. -/
+theorem prime_sub_iff_avoids {n q : ℕ} (hq : q ≤ n) :
+    (n - q).Prime ↔
+      2 ≤ n - q ∧ ∀ ℓ : ℕ, ℓ.Prime → ℓ * ℓ ≤ n - q → ¬ q ≡ n [MOD ℓ] := by
+  constructor
+  · intro hp
+    refine ⟨hp.two_le, fun ℓ hℓ hsq hmod => ?_⟩
+    have hdvd : ℓ ∣ n - q := (Nat.modEq_iff_dvd' hq).mp hmod
+    have heq := (Nat.prime_dvd_prime_iff_eq hℓ hp).mp hdvd
+    have h2 := hℓ.two_le
+    rw [← heq] at hsq
+    nlinarith
+  · rintro ⟨h2, havoid⟩
+    by_contra hnp
+    have hm1 : n - q ≠ 1 := by omega
+    have hmin := Nat.minFac_prime hm1
+    have hsq := Nat.minFac_sq_le_self (by omega) hnp
+    exact havoid _ hmin (by nlinarith) ((Nat.modEq_iff_dvd' hq).mpr (Nat.minFac_dvd _))
+
+/-- **A layer witness is a tail prime avoiding the small classes.** For `c ≤ r`, the target `r + c`
+is a sum of two primes `≤ r` exactly when some prime `q = r - k` of the base, `k ≤ r - c`, avoids
+the class of `r + c` modulo every prime `ℓ` with `ℓ² ≤ c + k`. For the witnesses found in
+practice `c + k` is small, so only the first few rings enter. -/
+theorem layer_rep_iff_tail {r c : ℕ} (hc : c ≤ r) :
+    additiveSelfContained r (r + c) ↔
+      ∃ k ≤ r - c, (r - k).Prime ∧ 2 ≤ c + k ∧
+        ∀ ℓ : ℕ, ℓ.Prime → ℓ * ℓ ≤ c + k → ¬ r - k ≡ r + c [MOD ℓ] := by
+  rw [layer_rep_iff_shift hc]
+  constructor
+  · rintro ⟨k, hk, hq, hp⟩
+    have h := (prime_sub_iff_avoids (n := r + c) (q := r - k) (by omega)).mp
+      (by rwa [show r + c - (r - k) = c + k by omega])
+    rw [show r + c - (r - k) = c + k by omega] at h
+    exact ⟨k, hk, hq, h⟩
+  · rintro ⟨k, hk, hq, h2, havoid⟩
+    refine ⟨k, hk, hq, ?_⟩
+    have h := (prime_sub_iff_avoids (n := r + c) (q := r - k) (by omega)).mpr
+      (by rw [show r + c - (r - k) = c + k by omega]; exact ⟨h2, havoid⟩)
+    rwa [show r + c - (r - k) = c + k by omega] at h
+
+/-- **The partner is a remainder.** If `p + q = n` with `p < q`, then `n % q = p`, so that
+`n = q + n % q`. -/
+theorem mod_eq_of_add_of_lt {p q n : ℕ} (h : p + q = n) (hpq : p < q) : n % q = p := by
+  subst h
+  rw [Nat.add_mod_right, Nat.mod_eq_of_lt hpq]
+
+/-- **Goldbach in residue form.** An even `n` is a sum of two primes exactly when either
+`n / 2` is prime, or some prime `q` with `q ≤ n < 2q` leaves a prime remainder `n % q`. On the
+diagonal `p + q = n` of the prime grid, the remainder `n % q` is the height of the diagonal
+above `q`, for every `q` past the midpoint. -/
+theorem hasGoldbachRep_iff_residue (n : ℕ) :
+    hasGoldbachRep n ↔
+      (∃ q : ℕ, q.Prime ∧ q ≤ n ∧ n < 2 * q ∧ (n % q).Prime) ∨ (∃ q : ℕ, q.Prime ∧ 2 * q = n) := by
+  constructor
+  · rintro ⟨p, q, hp, hq, hsum⟩
+    rcases lt_trichotomy p q with hlt | heq | hgt
+    · left
+      refine ⟨q, hq, by omega, by omega, ?_⟩
+      rwa [mod_eq_of_add_of_lt hsum hlt]
+    · right
+      exact ⟨q, hq, by omega⟩
+    · left
+      refine ⟨p, hp, by omega, by omega, ?_⟩
+      rwa [mod_eq_of_add_of_lt (show q + p = n by omega) hgt]
+  · rintro (⟨q, hq, hqn, hn2, hr⟩ | ⟨q, hq, h2⟩)
+    · have hmod : n % q = n - q := by
+        rw [Nat.mod_eq_sub_mod hqn, Nat.mod_eq_of_lt (by omega)]
+      refine ⟨n % q, q, hr, hq, ?_⟩
+      omega
+    · exact ⟨q, q, hq, hq, by omega⟩
 
 /-- **The first witness of a composite offset lies below the previous prime.** -/
 theorem witness_le_prev {r' r c k : ℕ} (hr' : r' < r) (hgap : NoPrimeBetween r' r)

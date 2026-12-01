@@ -1715,6 +1715,39 @@ Bertrand excludes full covering of an interval of consecutive integers; a counte
 Goldbach would be a full covering of the reflected window, whose positions are the primes below
 $t$, reflected. The base and the void condition are the same; only the covered set differs.
 
+Read on the grid of prime pairs $(p,q)$, the targets $n$ are the anti-diagonals $p+q=n$, and a
+representation is a grid point on the anti-diagonal. The grid is symmetric under $(p,q)\mapsto(q,p)$,
+which reflects each anti-diagonal about its midpoint $(n/2,n/2)$; past the midpoint the height of the
+anti-diagonal above a prime $q$ is a remainder.
+
+\begin{theorem}[Residue form]\label{thm:residue}
+If $p+q=n$ and $p<q$, then $n\bmod q=p$, so $n=q+(n\bmod q)$. Consequently $n$ is a sum of two
+primes if and only if $n/2$ is prime or some prime $q$ with $q\le n<2q$ leaves a prime remainder
+$n\bmod q$.
+\end{theorem}
+
+\begin{proof}
+$(p+q)\bmod q=p\bmod q=p$. Conversely, for $q\le n<2q$ the remainder is $n-q$.
+\end{proof}
+
+\Formal{\lean{mod\_eq\_of\_add\_of\_lt}, \lean{hasGoldbachRep\_iff\_residue}
+(\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowStructure}).}
+
+\begin{remark}[Classical counterparts]\label{rem:classicalgrid}
+The number of grid points on the anti-diagonal is the representation function
+$r(n)=\sum_{p}\mathbf 1_{\mathbb P}(p)\,\mathbf 1_{\mathbb P}(n-p)$, the self-convolution of the
+indicator of the primes; the symmetry makes $r(n)$ odd exactly when $n/2$ is prime. The circle
+method of Hardy and Littlewood \cite{hardylittlewood1923} writes the same count as
+$r(n)=\int_0^1 S(\alpha)^2e(-n\alpha)\,d\alpha$ with $S(\alpha)=\sum_pe(p\alpha)$; the
+neighbourhoods of the rationals $a/q$ carry the residues of $n$ modulo $q$ and produce the singular
+series, whose local factors are the factors $f_p(n)$ of \S\ref{sec:shiftedmeasure}. The condition
+that a prime $q$ avoid the class of $n$ modulo each small prime, used in
+Theorem~\ref{thm:tail} below, is the Goldbach sieve of Brun and Selberg, which removes two residue
+classes modulo each prime not dividing $n$ and one modulo each prime dividing it
+\cite{halberstamrichert1974}. Reading from the midpoint outward gives the classical symmetric form,
+in which every integer $m\ge2$ is the average $\tfrac12\big((m-d)+(m+d)\big)$ of two primes.
+\end{remark}
+
 On the layers of \S\ref{sec:edgepropagation} the reflected window takes a concrete form. Let
 $r<s$ be consecutive primes and $n=r+c$ an interior target, $c$ odd. Writing the larger summand
 as $r-k$, a representation is a step $k$ down the base at which $c+k$ is also prime.
@@ -1825,6 +1858,34 @@ must grow with $r$; the arrangement that blocks depth $K$ costs a modulus $M$, a
 question is how slowly the cheapest such arrangement can be realized at height $r$. Part~(i) is the
 mechanism behind the class split measured in \S\ref{sec:shiftedmeasure}.
 
+The small summand of a witness needs no sieve of its own: its primality is read off the large
+summand through the few rings below $\sqrt{c+k}$.
+
+\begin{theorem}[Witness as a tail prime avoiding small classes]\label{thm:tail}
+For $q\le n$, $n-q$ is prime if and only if $n-q\ge2$ and $q\not\equiv n\pmod\ell$ for every prime
+$\ell$ with $\ell^2\le n-q$. Consequently, for $c\le r$, the layer target $r+c$ is a sum of two
+primes at most $r$ if and only if some prime $q=r-k$ of the base, $k\le r-c$, with $c+k\ge2$,
+avoids the class of $r+c$ modulo every prime $\ell$ with $\ell^2\le c+k$.
+\end{theorem}
+
+\begin{proof}
+$\ell\mid n-q$ is the congruence $q\equiv n\pmod\ell$. A prime $n-q$ is divisible by no $\ell$ with
+$\ell^2\le n-q$; a composite $n-q\ge2$ is divisible by its least prime factor, whose square is at
+most $n-q$. The second statement is Theorem~\ref{thm:shifted} with $n=r+c$, $q=r-k$.
+\end{proof}
+
+\Formal{\lean{prime\_sub\_iff\_avoids}, \lean{layer\_rep\_iff\_tail}
+(\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowStructure}).}
+
+In this form the two sides of the problem separate. The small side is rigid and finite: for the
+witnesses of \S\ref{sec:shiftedmeasure}, $c+k\le3769$ at $10^{18}$, so only the primes up to $61$
+enter, each forbidding one class of $q$, and a ring dividing $n$ forbids none
+(Theorem~\ref{thm:blocking}(i)). The large side is the set of primes of the base in the interval
+$[r-K,r]$ at its top, whose primality involves every ring up to $\sqrt r$. Open
+Estimate~\ref{est:shifted} asks that these primes, over an interval of length $C\log^2r$, never fall
+entirely into the forbidden classes; the obstruction is the scale of the interval, which is far
+below what is known for primes in short intervals.
+
 \begin{remark}[The walk as two pointers]\label{rem:twopointers}
 The walk down the shifted window moves two pointers toward each other: the small summand $p=c+k$
 rises from $c$, the large summand $q=r-k$ descends from $r$, and they meet at $p=q=n/2$. Past the
@@ -1882,7 +1943,12 @@ Across about $1.95\times10^8$ composite offsets there is no failure. The worst $
 from $1388$ to $3742$ while $\log^2r$ grows from $433$ to $1718$, so $\max k^\ast/\log^2r$ falls
 from $3.2$ to $2.2$. The worst $c+k^\ast$ at $10^{18}$ is $3769$, below the largest minimal
 Goldbach partition $9781$ found up to $4\cdot10^{18}$ \cite{oliveiraesilva2014}, as
-Remark~\ref{rem:minimalpartition} requires. The windows cover $10^8$ numbers per scale and are
+Remark~\ref{rem:minimalpartition} requires. The target attaining that record,
+$n=3\,325\,581\,707\,333\,960\,528$, is itself a layer target: the largest prime below it is
+$r=n-49$, the next prime is $r+58$, and the offset $c=49$ is composite. Its first witness lies at
+$k^\ast=9781-49=9732$, with $k^\ast/\log^2r\approx5.35$, so the constant of Open
+Estimate~\ref{est:shifted} must be at least $5.35$; the windows of Table~\ref{tab:shifted} did not
+contain this layer. The windows cover $10^8$ numbers per scale and are
 not exhaustive; the constant $C$ of Open Estimate~\ref{est:shifted} must also cover all small
 $r$, which this scan does not check.
 
@@ -1951,6 +2017,19 @@ two residues and a smooth density cannot describe it; the deviation there is a p
 small positions themselves, not of the scale. For the estimate the relevant fact is that the
 smallest ratio, about $0.88$, is reached in this fixed small-$m$ regime and does not decrease
 with the scale; it enters Open Estimate~\ref{est:shifted} as a constant factor in $C$.
+
+\paragraph{Independence of the residues fails by a constant.} A natural lower bound treats the
+residues of a candidate modulo the primes below $\sqrt n$ as independent, keeping $(p-2)/p$ of the
+candidates for each such prime: $r(n)\ge(n/2-2)\prod_{3\le p<\sqrt n}\frac{p-2}{p}-(p_j-2)$, with
+$p_j$ the largest prime below $\sqrt n$. It fails. Computed for every even $n\le2^{24}$, the first
+violation is $n=1\,626\,182=2\cdot813\,091$, with $r(n)=11\,913$ ordered representations against a
+bound of $11\,919.6$, and about a quarter of all even $n$ up to $2^{24}$ violate it; for $n=2^k$ the
+ratio of $r(n)$ to the bound falls monotonically through $1$ at $k=21$ and reaches $0.949$ at
+$k=24$. By Mertens' theorem the product truncated at $\sqrt n$ exceeds the true density by the
+factor $4e^{-2\gamma}\approx1.26$, so for targets with no odd prime factor below $\sqrt n$ the ratio
+tends to $e^{2\gamma}/4\approx0.79$. The residues of the primes are not independent at the scale
+$\sqrt n$, by a constant factor rather than by an error term, and any argument that multiplies the
+local factors up to $\sqrt n$ inherits this factor.
 
 \section{Summary of Results and Scope}
 
