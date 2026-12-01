@@ -6,9 +6,10 @@
  * q below r (k = r - q); the trial at position j succeeds when c + k is prime. Every trial up to
  * and including the first success is recorded.
  *
- * Two predictions are summed per trial:
+ * Three predictions are summed per trial:
  *   p0 = 2 / ln(c + k)                      (c + k is odd)
  *   pS = p0 * prod_{3 <= p <= PMAX} f_p(n),  f_p = p/(p-1) if p | n, else p(p-2)/(p-1)^2
+ *   pA = same product over active rings only (odd p with p*p <= c + k)
  * pS is the local (singular-series) correction: q runs over the p-1 nonzero residues mod p, and
  * c + k = n - q is divisible by p exactly when q = n mod p, impossible when p | n.
  *
@@ -16,6 +17,8 @@
  *   j,three_divides_n,trials,hits,sum_p0,sum_pS
  * with kappa0 = hits/sum_p0 and kappaS = hits/sum_pS read off directly (kappaS ~ 1 when the
  * local correction explains the rate).
+ * A second section bins the same trials by m = c + k in powers of two (m_bin_log2 = floor(log2 m)):
+ *   m_bin_log2,three_divides_n,trials,hits,sum_p0,sum_pS,sum_pActive
  *
  * Usage: layer_hazard START LENGTH OUT.csv [KMAX=1000000] [MIN_GAP=8] [PMAX=1000]
  */
