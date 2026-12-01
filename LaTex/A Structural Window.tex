@@ -1784,6 +1784,65 @@ a reduction, not a proof. What it adds over Open Estimate~\ref{est:stepbound} is
 estimate is indexed by a single prime gap and the base directly below it, with no cascade, and
 its scale $\log^2r$ is the one at which it can be measured.
 
+Three structural facts locate what a blocked step looks like and how strong the estimate is.
+
+\begin{theorem}[Blocking a shifted window]\label{thm:blocking}
+Let $r$ be prime and $n=r+c$ a layer target.
+\begin{enumerate}[(i)]
+\item \emph{A ring dividing the target is dead.} If $\ell\mid n$, $\ell\mid c+k$ and $r-k$ is prime,
+then $\ell\in\{1,r-k\}$. A prime $\ell\mid n$ smaller than $r-k$ therefore blocks no step: the
+class it would block, $r-k\equiv n\pmod\ell$, is the class $r-k\equiv0$ that primality already
+excludes.
+\item \emph{The first witness lies below the previous prime.} If $r'<r$ is the previous prime and $c$
+is composite, every witness has $k\ge r-r'$. Hence, if Open Estimate~\ref{est:shifted} holds with
+constant $C$, every prime gap $r-r'$ directly below a prime $r$ whose next gap is at least $8$
+satisfies $r-r'\le C\log^2r$.
+\item \emph{No uniform depth.} For every $K$ there are arbitrarily large primes $r$ whose next gap is
+at least $8$ and whose target $r+9$ has no witness with $k\le K$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) $n=(r-k)+(c+k)$, so $\ell$ divides the prime $r-k$. (ii) A witness has $k\ne0$ since $c$ is
+composite, and a prime $r-k<r$ is at most $r'$; apply this to $c=9$, an admissible offset when the
+next gap is at least $8$. (iii) Give each of the positions $r-K,\dots,r-1,r+1,\dots,r+7$ its own
+prime modulus $\ell_t>K+7$ and ask $\ell_t$ to divide that position. The Chinese remainder theorem
+turns these conditions into one residue class of $r$ modulo $M=\prod\ell_t$, coprime to $M$ because
+no position is $r$ itself, and Dirichlet's theorem gives primes $r>M+K$ in that class. Every
+listed position is then a proper multiple of its modulus, so $r$ has no prime within $7$ above it,
+and no step $k\le K$ of the target $r+9$ reaches a prime $r-k$ (for $k=0$, $9$ is composite).
+\end{proof}
+
+\Formal{\lean{dead\_ring}, \lean{witness\_le\_prev}, \lean{gap\_below\_le\_of\_shiftedWindowBound},
+\lean{exists\_deep\_layer}, \lean{exists\_layer\_without\_witness\_below}
+(\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowStructure}); part (iii) uses
+Dirichlet's theorem as proved in Mathlib.}
+
+Part~(ii) measures the strength of Open Estimate~\ref{est:shifted}: it contains a bound of
+Cram\'er's order \cite{cramer1936} for the prime gaps it reaches, while the best unconditional
+bound on prime gaps is $r^{0.525}$ \cite{bakerharmanpintz2001}. Part~(iii) shows that the bound
+must grow with $r$; the arrangement that blocks depth $K$ costs a modulus $M$, and the open
+question is how slowly the cheapest such arrangement can be realized at height $r$. Part~(i) is the
+mechanism behind the class split measured in \S\ref{sec:shiftedmeasure}.
+
+\begin{remark}[The walk as two pointers]\label{rem:twopointers}
+The walk down the shifted window moves two pointers toward each other: the small summand $p=c+k$
+rises from $c$, the large summand $q=r-k$ descends from $r$, and they meet at $p=q=n/2$. Past the
+meeting point every pair recurs with the summands exchanged, so the walk can stop there: $r+c$
+has a witness with $k\le r-c$ if and only if it has one with $2k\le r-c$. Along the way three
+regimes can be told apart: a small summand whose primality is fixed by the few rings active
+below $\sqrt{c+k}$, paired with the tail of the base just below $r$; medium summands paired with
+medium ones; and the meeting point, a large summand with a large one. A counterexample to
+Goldbach's conjecture would have to pass the whole walk to the meeting point without a void; Open
+Estimate~\ref{est:shifted} asserts that the walk never leaves the first regime. In the scan of
+\S\ref{sec:shiftedmeasure} the deepest witness at $10^{18}$ lies at $k^\ast=3742$, while the
+meeting point lies about $5\cdot10^{17}$ steps further: every witness found was in the first
+regime, where the small side is rigid and only the residues of $r$ modulo the larger rings vary.
+\end{remark}
+
+\Formal{\lean{half\_walk} (\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowStructure}).
+The division into regimes is descriptive, not a formal statement.}
+
 \subsection{Measuring the shifted windows}
 \label{sec:shiftedmeasure}
 
@@ -1860,7 +1919,8 @@ the first void.}
 
 The naive rate is off by a constant factor, $\kappa_0\approx0.785$ at every scale; the local
 correction removes it, $\kappa_S$ moving from $1.016$ to $0.994$. The prime $3$ alone accounts
-for the split between classes: $\kappa_0(3\mid n)/\kappa_0(3\nmid n)\approx1.9$, against the
+for the split between classes, as Theorem~\ref{thm:blocking}(i) predicts (for $3\mid n$ the ring
+$3$ is dead): $\kappa_0(3\mid n)/\kappa_0(3\nmid n)\approx1.9$, against the
 ratio $f_3(3\mid n)/f_3(3\nmid n)=2$. Between $91\%$ and $94\%$ of the steps belong to targets with
 $3\nmid n$. Along the walk $\kappa_S$ rises slightly with $j$: at $10^{18}$ it is $0.968$ at
 $j=1$, $1.005$ at $j=3$, $1.045$ at $j=10$ and $1.066$ at $j=20$, the rise flattening with scale.
@@ -1914,7 +1974,9 @@ opened by gaps of at least $8$. In the reflected window (\S\ref{sec:reflected}) 
 target is the full covering of its shifted window by the active base, the additive counterpart of
 a Bertrand window without a void (Theorems~\ref{thm:reflected} and~\ref{thm:shifted}), and a bound
 $C\log^2r$ on the first void (Open Estimate~\ref{est:shifted}) implies Goldbach
-(Theorem~\ref{thm:shiftedgoldbach}); it is measured, not proved (\S\ref{sec:shiftedmeasure}). The moving ceiling (\S\ref{sec:goldbachwitness}): a witness bound
+(Theorem~\ref{thm:shiftedgoldbach}); it is measured, not proved (\S\ref{sec:shiftedmeasure}), it
+contains a bound of Cram\'er's order for the prime gaps it reaches, and no bound independent of $r$
+can hold (Theorem~\ref{thm:blocking}). The moving ceiling (\S\ref{sec:goldbachwitness}): a witness bound
 polynomial in the cascade step (Open Estimate~\ref{est:stepbound}, which itself contains Goldbach,
 Remark~\ref{rem:stepboundcontains}) gives a polylogarithmic witness bound, using the geometric
 growth of the cascade closed unconditionally at $r=41/40$ (Theorem~\ref{thm:geomclosed}) from an
