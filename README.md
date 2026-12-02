@@ -79,7 +79,7 @@ that under Mathlib's `RiemannHypothesis`, every exponent `θ > 1/2` is a certifi
 ## Paper and scripts
 
 - `LaTex/A Structural Window.tex`: the accompanying paper, on Zenodo as
-  [doi:10.5281/zenodo.24683322](https://doi.org/10.5281/zenodo.24683322). It states all eight advertised
+  [doi:10.5281/zenodo.24745090](https://doi.org/10.5281/zenodo.24745090). It states all eight advertised
   theorems (edge propagation in the subsection of that name, the moving ceiling in the subsection
   on the reduction to a single remaining estimate, statements 5–8 in the subsection on reflected
   and shifted windows).

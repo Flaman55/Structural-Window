@@ -6,14 +6,18 @@ abstract: >-
   (A, A + W]) and additively (sums of two primes). Advertised: Goldbach's conjecture is equivalent
   to the coverage of every edge [4, B + 3] by the primes <= B; the edge propagates across
   consecutive primes exactly when the new interior layer is covered by the old base; gaps <= 6
-  propagate unconditionally; and along the Bertrand cascade a Goldbach witness polynomial in the
-  step is polylogarithmic in n. Goldbach's conjecture is not proved.
+  propagate unconditionally; along the Bertrand cascade a Goldbach witness polynomial in the
+  step is polylogarithmic in n; a bound C (log r)^2 on the first void of the shifted window
+  {c + k : r - k prime} of each layer implies Goldbach and bounds the prime gaps it reaches at
+  Cramer's order, while no bound independent of r holds; and an even n is a sum of two primes
+  exactly when n/2 is prime or n mod q is prime for some prime q in [n/2, n]. Goldbach's
+  conjecture is not proved.
 type: software
 authors:
   - family-names: Flamandzki
     given-names: Artur
     email: flamandzki.artur@gmail.com
-version: 0.2.0
+version: 0.3.0
 license: Apache-2.0
 repository-code: "https://github.com/Flaman55/Structural-Window"
 keywords:
@@ -29,5 +33,5 @@ references:
     authors:
       - family-names: Flamandzki
         given-names: Artur
-    doi: "10.5281/zenodo.24683322"
+    doi: "10.5281/zenodo.24745090"
     year: 2026
