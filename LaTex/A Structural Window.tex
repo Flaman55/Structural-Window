@@ -1731,7 +1731,8 @@ $(p+q)\bmod q=p\bmod q=p$. Conversely, for $q\le n<2q$ the remainder is $n-q$.
 \end{proof}
 
 \Formal{\lean{mod\_eq\_of\_add\_of\_lt}, \lean{hasGoldbachRep\_iff\_residue}
-(\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowStructure}).}
+(\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowStructure}); advertised as
+\lean{Submission.goldbach\_rep\_iff\_residue}.}
 
 \begin{remark}[Classical counterparts]\label{rem:classicalgrid}
 The number of grid points on the anti-diagonal is the representation function
@@ -1795,7 +1796,7 @@ $3\le c\le s-r+1$ there is $k\le C\log^2 r$ with $k\le r-c$, $r-k$ prime and $c+
 
 \begin{theorem}[The shifted-window bound implies Goldbach]\label{thm:shiftedgoldbach}
 If Open Estimate~\ref{est:shifted} holds for some $C$, then every even $n\ge4$ is a sum of two
-primes; moreover every layer target $r+c$ then has a representation $p+q$ with $q\le r$ and
+primes, and every layer target $r+c$ has a representation $p+q$ with $q\le r$ and
 $p\le c+C\log^2r$.
 \end{theorem}
 
@@ -1809,11 +1810,12 @@ edge coverage passes down to smaller bases; Theorem~\ref{thm:goldbachedge} concl
 
 \Formal{\lean{ShiftedWindowBound}, \lean{goldbach\_of\_shiftedWindowBound},
 \lean{primeEdgeCovered\_of\_shiftedWindowBound}, \lean{layer\_witness\_le}
-(\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowBound}).}
+(\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowBound}); advertised as
+\lean{Submission.goldbach\_of\_shiftedWindowBound}.}
 
 As with Remark~\ref{rem:stepboundcontains}, Open Estimate~\ref{est:shifted} asserts a
-representation for every layer target and so contains Goldbach's conjecture; the theorem is
-a reduction, not a proof. What it adds over Open Estimate~\ref{est:stepbound} is locality: the
+representation for every layer target and so contains Goldbach's conjecture; the theorem
+reduces the conjecture to it and proves nothing beyond that. What it adds over Open Estimate~\ref{est:stepbound} is locality: the
 estimate is indexed by a single prime gap and the base directly below it, with no cascade, and
 its scale $\log^2r$ is the one at which it can be measured.
 
@@ -1849,7 +1851,8 @@ and no step $k\le K$ of the target $r+9$ reaches a prime $r-k$ (for $k=0$, $9$ i
 \Formal{\lean{dead\_ring}, \lean{witness\_le\_prev}, \lean{gap\_below\_le\_of\_shiftedWindowBound},
 \lean{exists\_deep\_layer}, \lean{exists\_layer\_without\_witness\_below}
 (\lean{StructuralWindow.Goldbach.\allowbreak ShiftedWindowStructure}); part (iii) uses
-Dirichlet's theorem as proved in Mathlib.}
+Dirichlet's theorem as proved in Mathlib. Parts (ii) and (iii) are advertised as
+\lean{Submission.gap\_below\_le\_of\_shiftedWindowBound} and \lean{Submission.no\_uniform\_depth}.}
 
 Part~(ii) measures the strength of Open Estimate~\ref{est:shifted}: it contains a bound of
 Cram\'er's order \cite{cramer1936} for the prime gaps it reaches, while the best unconditional

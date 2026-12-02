@@ -43,6 +43,23 @@ equivalences.
 4. `Submission.small_gap_layer_covered` (unconditional): if the gap `s - r` is at most `6`, the
    newly exposed targets are covered, since the offsets `3, 5, 7` are prime. Statements 2–4
    together reduce Goldbach to the layers opened by gaps of at least `8`.
+5. `Submission.goldbach_of_shiftedWindowBound` (conditional on the named hypothesis
+   `Submission.ShiftedWindowBound C`): on a layer, a target `r + c` is reached by a step `k` down
+   the base with `r - k` and `c + k` both prime. If every such target has a step `k ≤ C·(log r)²`,
+   Goldbach's conjecture follows. Because the hypothesis gives every layer target a
+   representation, it contains Goldbach; the theorem shows that one local, measurable bound per
+   prime gap is enough, with no cascade.
+6. `Submission.gap_below_le_of_shiftedWindowBound`: the hypothesis of statement 5 also bounds
+   every prime gap `r - r'` below a prime `r` whose next gap is at least `8` by `C·(log r)²`,
+   a bound of Cramér's order. This records how strong the open estimate is.
+7. `Submission.no_uniform_depth` (unconditional): for every `K` there are arbitrarily large primes
+   `r`, followed by a gap of at least `8`, whose layer target `r + 9` has no step `k ≤ K`. Any
+   bound on the first step must therefore grow with `r`. The proof assigns each position its own
+   prime modulus, combines the conditions by the Chinese remainder theorem, and takes primes in the
+   resulting class by Dirichlet's theorem (as proved in Mathlib).
+8. `Submission.goldbach_rep_iff_residue`: past the midpoint the partner of a prime `q` is the
+   remainder `n % q`; an even `n` is a sum of two primes exactly when `n / 2` is prime or some prime
+   `q` with `q ≤ n < 2q` leaves a prime remainder `n % q`.
 
 The window form of Bertrand's postulate, the Legendre and short-interval width laws (with the
 Baker–Harman–Pintz, Huxley, Ingham and Hoheisel exponents as cited hypotheses) and further
@@ -52,7 +69,10 @@ finite and structural results are formalized in `StructuralWindow/`; they are no
 
 `Submission.nextAnchor` returns `2P` on an empty window; the window `(P, 2P]` is nonempty for
 `P ≥ 1` by Bertrand's postulate, so the default is never used along the cascade. In statement 1,
-`Real.log n ^ d` is a real power of `log n ≥ log 4 > 0`. Evenness is Mathlib's `Even`.
+`Real.log n ^ d` is a real power of `log n ≥ log 4 > 0`. Evenness is Mathlib's `Even`. In
+`Submission.ShiftedWindowBound` and statements 6 and 7, consecutive primes `r < s` are expressed by
+the hypothesis that every prime above `r` is at least `s`, and oddness of the offset `c` by
+`c % 2 = 1`; `Real.log r ^ 2` is a natural-number power.
 -/
 
 /-! ## Definitions -/
@@ -81,6 +101,14 @@ cascade, every even target has a Goldbach representation with one summand at mos
   ∃ D d : ℝ, 0 < D ∧ 0 < d ∧ ∀ k n : ℕ, 2 * Submission.anchor k < n →
     n ≤ 2 * Submission.anchor (k + 1) → Even n →
       ∃ p q : ℕ, (p : ℝ) ≤ D * ((k : ℝ) + 1) ^ d ∧ p.Prime ∧ q.Prime ∧ p + q = n
+
+/-- The shifted-window bound with constant `C`: for consecutive primes `3 ≤ r < s` and every odd
+offset `3 ≤ c ≤ s - r + 1` of the layer they expose, some step `k ≤ C · (log r)²` with
+`k ≤ r - c` makes both `r - k` and `c + k` prime. -/
+@[expose] public def Submission.ShiftedWindowBound (C : ℝ) : Prop :=
+  ∀ r s c : ℕ, 3 ≤ r → r.Prime → s.Prime → r < s → (∀ t : ℕ, t.Prime → r < t → s ≤ t) →
+    3 ≤ c → c ≤ s - r + 1 → c % 2 = 1 →
+      ∃ k : ℕ, (k : ℝ) ≤ C * Real.log r ^ 2 ∧ k ≤ r - c ∧ (r - k).Prime ∧ (c + k).Prime
 
 /-! ## Results -/
 
@@ -111,4 +139,31 @@ public theorem Submission.small_gap_layer_covered {r s n : ℕ} (hr : 3 ≤ r) (
     (hs : s.Prime) (hrs : r < s) (hgap : ∀ t : ℕ, t.Prime → r < t → s ≤ t)
     (hsmall : s ≤ r + 6) (hlow : r + 2 < n) (hhigh : n ≤ s + 2) (heven : Even n) :
     ∃ p q : ℕ, p ≤ r ∧ q ≤ r ∧ p.Prime ∧ q.Prime ∧ p + q = n := by
+  sorry
+
+/-- **The shifted-window bound implies Goldbach.** -/
+public theorem Submission.goldbach_of_shiftedWindowBound {C : ℝ}
+    (h : Submission.ShiftedWindowBound C) :
+    ∀ n : ℕ, 4 ≤ n → Even n → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = n := by
+  sorry
+
+/-- **The shifted-window bound contains a gap bound.** -/
+public theorem Submission.gap_below_le_of_shiftedWindowBound {C : ℝ}
+    (h : Submission.ShiftedWindowBound C) {r' r s : ℕ} (hr : 3 ≤ r) (hrp : r.Prime)
+    (hs : s.Prime) (hr' : r' < r) (hgap' : ∀ t : ℕ, t.Prime → r' < t → r ≤ t) (hrs : r < s)
+    (hgap : ∀ t : ℕ, t.Prime → r < t → s ≤ t) (h8 : r + 8 ≤ s) :
+    ((r - r' : ℕ) : ℝ) ≤ C * Real.log r ^ 2 := by
+  sorry
+
+/-- **No uniform depth.** -/
+public theorem Submission.no_uniform_depth (K n : ℕ) :
+    ∃ r : ℕ, n < r ∧ r.Prime ∧ (∀ t : ℕ, t.Prime → r < t → r + 8 ≤ t) ∧
+      ∀ k : ℕ, k ≤ K → ¬ ((r - k).Prime ∧ (9 + k).Prime) := by
+  sorry
+
+/-- **Goldbach in residue form.** -/
+public theorem Submission.goldbach_rep_iff_residue (n : ℕ) :
+    (∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = n) ↔
+      (∃ q : ℕ, q.Prime ∧ q ≤ n ∧ n < 2 * q ∧ (n % q).Prime) ∨
+        (∃ q : ℕ, q.Prime ∧ 2 * q = n) := by
   sorry

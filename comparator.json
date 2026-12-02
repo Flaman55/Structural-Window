@@ -5,7 +5,11 @@
     "Submission.smallWitness_of_witnessStepBound",
     "Submission.goldbach_iff_forall_edgeCovered",
     "Submission.edgeCovered_next_iff",
-    "Submission.small_gap_layer_covered"
+    "Submission.small_gap_layer_covered",
+    "Submission.goldbach_of_shiftedWindowBound",
+    "Submission.gap_below_le_of_shiftedWindowBound",
+    "Submission.no_uniform_depth",
+    "Submission.goldbach_rep_iff_residue"
   ],
   "definition_names": [],
   "permitted_axioms": [

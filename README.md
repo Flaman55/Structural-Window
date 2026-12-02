@@ -32,9 +32,25 @@ statements. They depend only on `propext`, `Classical.choice` and `Quot.sound`.
 4. `Submission.small_gap_layer_covered`. If `s - r ≤ 6`, the newly exposed targets are covered
    unconditionally, because the offsets `3, 5, 7` are prime.
 
+5. `Submission.goldbach_of_shiftedWindowBound`. On a layer, a target `r + c` is reached by a
+   step `k` down the base with `r - k` and `c + k` both prime. If every layer target has such a
+   step with `k ≤ C·(log r)²` (the hypothesis `Submission.ShiftedWindowBound C`), Goldbach's
+   conjecture follows. Because the hypothesis gives every layer target a representation, it
+   contains Goldbach; the theorem shows that one local bound per prime gap is enough.
+6. `Submission.gap_below_le_of_shiftedWindowBound`. The same hypothesis bounds every prime gap
+   `r - r'` below a prime `r` whose next gap is at least `8` by `C·(log r)²`, a bound of
+   Cramér's order.
+7. `Submission.no_uniform_depth`. For every `K` there are arbitrarily large primes `r`, followed
+   by a gap of at least `8`, whose target `r + 9` has no step `k ≤ K`. The proof combines the
+   Chinese remainder theorem with Dirichlet's theorem (as proved in Mathlib).
+8. `Submission.goldbach_rep_iff_residue`. If `p + q = n` with `p < q`, then `n mod q = p`; an even
+   `n` is a sum of two primes exactly when `n / 2` is prime or some prime `q` with `q ≤ n < 2q`
+   leaves a prime remainder `n mod q`.
+
 Statements 2–4 reduce Goldbach to the layers opened by prime gaps of at least `8`. At gap `8`
 the first composite offset (`9`) appears. `GapEightResidues` formalizes the residue condition
-mod `3` that it forces. Neither Goldbach's conjecture nor any witness bound is proved here.
+mod `3` that it forces. Statements 5–7 give the open part a local form and measure its strength.
+Neither Goldbach's conjecture nor any witness bound is proved here.
 
 ## The development (`StructuralWindow/`)
 
@@ -50,8 +66,11 @@ mod `3` that it forces. Neither Goldbach's conjecture nor any witness bound is p
 - `Goldbach/`: the additive readout. This covers the moving ceiling (`MovingCeiling`,
   `AnchorGeometric` and the `ψ` machinery `StirlingBounds`, `Psi`, `SchemeV`, `PsiLowerBound`,
   `PrimePowerGap`, `PrimeWindow`, `AnchorRatio`) and edge propagation (`Microstep`,
-  `ExposedLayerReach`, `SmallGapPropagation`, `EdgePropagation`, `GapEightResidues`, `Cascade*`).
-  It also includes finite certificates and obstructions.
+  `ExposedLayerReach`, `SmallGapPropagation`, `EdgePropagation`, `GapEightResidues`, `Cascade*`),
+  the reflected and shifted windows (`ReflectedWindow`, `ShiftedWindowBound`,
+  `ShiftedWindowStructure`: Goldbach failure as a full covering, the walk down the base, dead
+  rings, the tail form and the residue form). It also includes finite certificates and
+  obstructions.
 
 The RH end of the exponent family appears in the companion repository
 <https://github.com/Flaman55/RHShortIntervals> (`Applications/StructuralWindow.lean`). It shows
@@ -60,11 +79,14 @@ that under Mathlib's `RiemannHypothesis`, every exponent `θ > 1/2` is a certifi
 ## Paper and scripts
 
 - `LaTex/A Structural Window.tex`: the accompanying paper, on Zenodo as
-  [doi:10.5281/zenodo.24683322](https://doi.org/10.5281/zenodo.24683322). It states all four advertised
+  [doi:10.5281/zenodo.24683322](https://doi.org/10.5281/zenodo.24683322). It states all eight advertised
   theorems (edge propagation in the subsection of that name, the moving ceiling in the subsection
-  on the reduction to a single remaining estimate).
+  on the reduction to a single remaining estimate, statements 5–8 in the subsection on reflected
+  and shifted windows).
 - `python/`: the scans behind the measurements reported in the paper, such as witness sizes and
   cascade windows.
+- `scan/`: the C programs behind the shifted-window measurements (first steps `k*` and positions
+  `j*` per layer, hit rates per step against the local factors), with run scripts.
 
 ## Build
 

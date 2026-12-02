@@ -5,7 +5,7 @@ license: "Apache-2.0"
 project:
   name: "Structural Window: two routes from one prime base towards Goldbach's conjecture, in Lean 4"
   description: >
-    The central contribution is a Lean 4 / Mathlib formalization of two reductions of Goldbach's
+    The central contribution is a Lean 4 / Mathlib formalization of reductions of Goldbach's
     conjecture that start from one object, the prime base below a window, and of the
     unconditional facts that drive them. (1) Edge propagation: an even n <= B + 3 never needs a
     summand above B, so Goldbach is equivalent to the coverage of every edge [4, B + 3] by the
@@ -21,7 +21,16 @@ project:
     size-indexed bounds, which uses an unconditional geometric lower bound on the cascade with the
     explicit ratio 41/40 proved here from Sylvester's scheme nu_2 (not advertised: sharper
     classical estimates give larger ratios, and with the Prime Number Theorem the ratio tends to
-    2). Neither Goldbach's conjecture nor any witness bound is proved. The statements of (1) are
+    2). (3) Shifted windows: on the layer above a prime r, a target r + c is reached by a step k
+    down the base with r - k and c + k both prime; a bound k <= C (log r)^2 for every layer target
+    (the hypothesis `ShiftedWindowBound C`) implies Goldbach
+    (`Submission.goldbach_of_shiftedWindowBound`), the same hypothesis bounds every prime gap
+    below a prime followed by a gap of at least 8 by C (log r)^2
+    (`Submission.gap_below_le_of_shiftedWindowBound`), and unconditionally no bound independent
+    of r can hold (`Submission.no_uniform_depth`, by the Chinese remainder theorem and Dirichlet's
+    theorem as proved in Mathlib). Past the midpoint the partner of a prime q in a representation
+    of n is the remainder n mod q (`Submission.goldbach_rep_iff_residue`).
+    Neither Goldbach's conjecture nor any witness bound is proved. The statements of (1) are
     elementary; their value is the exact form of the induction and the location of the open part
     (composite offsets, first at gap 8, where a residue condition mod 3 is formalized). The same
     base and window give the multiplicative readout (primes in (A, A + W]) formalized in the
@@ -33,8 +42,8 @@ project:
   repository_role: >
     Substantive development: this repository contains the Lean development (`StructuralWindow/`),
     the advertised surface (`Challenge.lean`, `Solution.lean`), the accompanying paper
-    (`LaTex/A Structural Window.tex`; Zenodo, doi:10.5281/zenodo.24683322) and the Python scripts behind the measurements it reports
-    (`python/`).
+    (`LaTex/A Structural Window.tex`; Zenodo, doi:10.5281/zenodo.24683322) and the programs behind
+    the measurements it reports (`python/`, and the C scans of the shifted windows in `scan/`).
 
 classification:
   arxiv: ["math.NT"]
@@ -77,19 +86,45 @@ sources:
     note: >
       Version read: the abstract (Math. Comp. 83 (2014), 2033-2060). Verifies even Goldbach up to
       4·10^18 by computing minimal Goldbach partitions and reports their counts. Cited as the
-      record verification and as the large-scale data on smallest Goldbach summands; this work
-      neither uses nor extends it, and its own measurements of `WitnessStepBound` (`python/`)
-      reach much smaller ranges.
+      record verification and as the large-scale data on smallest Goldbach summands. On a layer
+      target the first step k of the shifted window gives the minimal partition c + k, so the
+      shifted-window scans (`scan/`, windows of length 10^8 at ten scales up to 10^18) sample
+      the same quantity on a subset of targets; they neither use nor extend the verification.
+      The record minimal partition 9781 quoted in the paper is checked there directly.
+  - title: "On the order of magnitude of the difference between consecutive prime numbers"
+    authors: ["Harald Cramér"]
+    id: "Acta Arithmetica 2 (1936), 23-46"
+    type: "paper"
+    location: "The conjectured order (log p)^2 of prime gaps"
+    author_endorsement: "n/a"
+    relationship: "background"
+    note: >
+      Cited for the order (log r)^2 of prime gaps. `Submission.gap_below_le_of_shiftedWindowBound`
+      shows that the hypothesis `ShiftedWindowBound C` implies a bound of this order for the gaps
+      it reaches; no result of the paper is used.
+  - title: "Some problems of 'Partitio numerorum'; III: On the expression of a number as a sum of primes"
+    authors: ["G. H. Hardy", "J. E. Littlewood"]
+    id: "Acta Mathematica 44 (1923), 1-70"
+    type: "paper"
+    location: "The singular series of the binary Goldbach problem"
+    author_endorsement: "n/a"
+    relationship: "background"
+    note: >
+      Cited in the paper for the classical counterparts of the residue form (the representation
+      function and its singular series) and for the local factors against which the hit rates of
+      the shifted-window scans are compared; no result of the paper is used in Lean.
 
 status:
   scope: >
-    Four declarations are submitted for Comparator review (see comparator.json). They are stated
+    Eight declarations are submitted for Comparator review (see comparator.json). They are stated
     in Challenge.lean, which imports only Mathlib and defines the Bertrand cascade
     (`Submission.nextAnchor`, `Submission.anchor`), the edge coverage `Submission.edgeCovered` and
-    the hypothesis `Submission.WitnessStepBound`; Solution.lean repeats the definitions verbatim
-    and proves the statements from `StructuralWindow.Goldbach.smallWitness_of_stepBound`,
-    `goldbach_iff_forall_primeEdgeCovered`, `primeEdgeCovered_next_iff` and
-    `small_gap_exposed_layer_covered`.
+    the hypotheses `Submission.WitnessStepBound` and `Submission.ShiftedWindowBound`;
+    Solution.lean repeats the definitions verbatim and proves the statements from
+    `StructuralWindow.Goldbach.smallWitness_of_stepBound`, `goldbach_iff_forall_primeEdgeCovered`,
+    `primeEdgeCovered_next_iff`, `small_gap_exposed_layer_covered`,
+    `goldbach_of_shiftedWindowBound`, `gap_below_le_of_shiftedWindowBound`,
+    `exists_layer_without_witness_below` and `hasGoldbachRep_iff_residue`.
 
     Moving ceiling (`Goldbach/MovingCeiling.lean`, `AnchorGeometric.lean`): from
     anchor k >= c r^k and 2 anchor k < n, k + 1 < C log n; substituting into the step bound
@@ -105,6 +140,18 @@ status:
     representation of a target in (r + 2, s + 2] uses primes <= r; for s - r <= 6 the target
     r + c has the pair (r, c) with c in {3, 5, 7}.
 
+    Shifted windows (`Goldbach/ReflectedWindow.lean`, `ShiftedWindowBound.lean`,
+    `ShiftedWindowStructure.lean`): a target t has no representation exactly when every position
+    t - p of its reflected window is divided by a base prime other than itself; on the layer above r
+    the window is {c + k : r - k prime}. `ShiftedWindowBound C` gives every new layer a void, and
+    strong induction on the primes propagates the edge to every base. A witness k satisfies
+    k >= r - r' for the previous prime r' when c is composite (c = 9 is an admissible offset when the
+    next gap is at least 8), which gives the gap bound. For the unconditional statement, each of the
+    positions r - K, ..., r - 1, r + 1, ..., r + 7 is assigned its own prime modulus above K + 7
+    (`Nat.nth Nat.Prime`), `Nat.chineseRemainderOfFinset` fixes one residue class of r coprime to
+    the product, and `Nat.forall_exists_prime_gt_and_zmodEq` supplies primes in it. The residue form
+    is (p + q) mod q = p for p < q.
+
     Not advertised: the multiplicative readout (window form of Bertrand's postulate proved without
     Mathlib's Bertrand theorem, a Chebyshev-width certificate, Legendre's window as the open
     bottom of the width family, the Hoheisel, Ingham, Huxley and Baker-Harman-Pintz/Li exponents
@@ -113,7 +160,9 @@ status:
     (`CascadeAggregateCollision`: on the step 23 -> 43 the old base has 14 pairs in a layer of 10
     targets and misses 44) and the residue condition at gap 8 (`GapEightResidues`);
     `CascadeBaseScope.legacy_cascade_iff_goldbach`, which shows the older predicate
-    `CascadeOldBaseSufficiency` to be equivalent to Goldbach (a reformulation).
+    `CascadeOldBaseSufficiency` to be equivalent to Goldbach (a reformulation); in the shifted
+    windows, dead rings (`dead_ring`), the tail form (`layer_rep_iff_tail`) and the half walk
+    (`half_walk`).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -142,6 +191,30 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
       literature_dependencies: []
+    - declaration: "Submission.goldbach_of_shiftedWindowBound"
+      file: "Challenge.lean / Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Submission.gap_below_le_of_shiftedWindowBound"
+      file: "Challenge.lean / Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Submission.no_uniform_depth"
+      file: "Challenge.lean / Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
+    - declaration: "Submission.goldbach_rep_iff_residue"
+      file: "Challenge.lean / Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+      comparator_config: "comparator.json"
+      literature_dependencies: []
 
 automation:
   methods:
@@ -149,13 +222,16 @@ automation:
       models: ["claude-opus-5-5", "earlier Claude models", "GPT (OpenAI)"]
       framework: "Claude (claude.ai and Claude Code) and an OpenAI GPT assistant, directed by the author"
       tool_setup: >
-        July-November 2026 sessions, directed by the author. Agents wrote the Lean files of
+        July-December 2026 sessions, directed by the author. Agents wrote the Lean files of
         `StructuralWindow/` (the edge-propagation modules in a joint Claude/GPT workspace in
         September-October 2026), `Challenge.lean`, `Solution.lean`, this file and the README; the
         port to Lean v4.35.0 and the module system and the advertised surface were prepared by
-        Claude in November 2026, with builds in a cloud workspace and on the author's computer.
+        Claude in November 2026, and the shifted-window modules, statements 5-8 and the C scans in
+        `scan/` by Claude in November-December 2026, with builds in a cloud workspace and on the
+        author's computer.
         The mathematical framework (one base and window with a multiplicative and an additive
-        readout, the cascade, the necessity edge B + 3, the moving ceiling) is the author's; the
+        readout, the cascade, the necessity edge B + 3, the moving ceiling, the walk down the base
+        from its top and the residue reading n mod q = p) is the author's; the
         choice of the advertised surface is the author's.
       cost:
         wall_time: "not tracked"
@@ -179,14 +255,16 @@ fidelity:
     existential in their constants (C, d, D), not explicit. (d) Evenness is Mathlib's `Even`;
     the development uses n % 2 = 0, and Solution.lean converts with `Nat.even_iff`. (e) The gap
     hypothesis "no prime strictly between r and s" is stated as
-    forall t, t.Prime -> r < t -> s <= t.
+    forall t, t.Prime -> r < t -> s <= t. (f) In `Submission.ShiftedWindowBound` the offset is odd
+    as c % 2 = 1, and `Real.log r ^ 2` is a natural-number power; `Submission.no_uniform_depth`
+    states the gap of at least 8 above r as forall t, t.Prime -> r < t -> r + 8 <= t.
 
 review:
   status: "self-assessed"
   reviewers: ["Artur Flamandzki"]
   notes: >
     The author directed the work and checked the builds, but did not read the agent-written Lean
-    source line by line. The four advertised statements are short and are meant to be read
+    source line by line. The eight advertised statements are short and are meant to be read
     directly; their proofs are checked by the Lean kernel and by Comparator's axiom audit.
 
 alignment:
@@ -210,6 +288,26 @@ alignment:
     - source: "A Structural Window, Theorem 'Small gaps propagate', same subsection"
       lean: "Submission.small_gap_layer_covered / StructuralWindow.Goldbach.small_gap_exposed_layer_covered"
       module: "Challenge.lean, Solution.lean, StructuralWindow/Goldbach/SmallGapPropagation.lean"
+      status: "proved"
+      note: ""
+    - source: "A Structural Window, Theorem 'The shifted-window bound implies Goldbach', subsection 'Reflected and shifted windows: Goldbach as a Bertrand covering'"
+      lean: "Submission.goldbach_of_shiftedWindowBound / StructuralWindow.Goldbach.goldbach_of_shiftedWindowBound"
+      module: "Challenge.lean, Solution.lean, StructuralWindow/Goldbach/ShiftedWindowBound.lean"
+      status: "proved"
+      note: "The hypothesis is the paper's Open Estimate 'Shifted-window bound'."
+    - source: "A Structural Window, Theorem 'Blocking a shifted window', part (ii), same subsection"
+      lean: "Submission.gap_below_le_of_shiftedWindowBound / StructuralWindow.Goldbach.gap_below_le_of_shiftedWindowBound"
+      module: "Challenge.lean, Solution.lean, StructuralWindow/Goldbach/ShiftedWindowStructure.lean"
+      status: "proved"
+      note: ""
+    - source: "A Structural Window, Theorem 'Blocking a shifted window', part (iii), same subsection"
+      lean: "Submission.no_uniform_depth / StructuralWindow.Goldbach.exists_layer_without_witness_below"
+      module: "Challenge.lean, Solution.lean, StructuralWindow/Goldbach/ShiftedWindowStructure.lean"
+      status: "proved"
+      note: ""
+    - source: "A Structural Window, Theorem 'Residue form', same subsection"
+      lean: "Submission.goldbach_rep_iff_residue / StructuralWindow.Goldbach.hasGoldbachRep_iff_residue"
+      module: "Challenge.lean, Solution.lean, StructuralWindow/Goldbach/ShiftedWindowStructure.lean"
       status: "proved"
       note: ""
 

@@ -3,6 +3,7 @@ module
 public import StructuralWindow.Goldbach.AnchorGeometric
 public import StructuralWindow.Goldbach.EdgePropagation
 public import StructuralWindow.Goldbach.SmallGapPropagation
+public import StructuralWindow.Goldbach.ShiftedWindowStructure
 
 /-!
 # Proved solutions
@@ -13,8 +14,12 @@ statement as a thin wrapper around `StructuralWindow/`: `Submission.anchor` agre
 `StructuralWindow.Goldbach.primeEdgeCovered` with `Even` in place of `n % 2 = 0`, and the
 statements follow from `StructuralWindow.Goldbach.smallWitness_of_stepBound`,
 `StructuralWindow.Goldbach.goldbach_iff_forall_primeEdgeCovered`,
-`StructuralWindow.Goldbach.primeEdgeCovered_next_iff` and
-`StructuralWindow.Goldbach.small_gap_exposed_layer_covered`.
+`StructuralWindow.Goldbach.primeEdgeCovered_next_iff`,
+`StructuralWindow.Goldbach.small_gap_exposed_layer_covered`,
+`StructuralWindow.Goldbach.goldbach_of_shiftedWindowBound`,
+`StructuralWindow.Goldbach.gap_below_le_of_shiftedWindowBound`,
+`StructuralWindow.Goldbach.exists_layer_without_witness_below` and
+`StructuralWindow.Goldbach.hasGoldbachRep_iff_residue`.
 -/
 
 /-! ## Definitions (verbatim from `Challenge.lean`) -/
@@ -43,6 +48,14 @@ cascade, every even target has a Goldbach representation with one summand at mos
   ∃ D d : ℝ, 0 < D ∧ 0 < d ∧ ∀ k n : ℕ, 2 * Submission.anchor k < n →
     n ≤ 2 * Submission.anchor (k + 1) → Even n →
       ∃ p q : ℕ, (p : ℝ) ≤ D * ((k : ℝ) + 1) ^ d ∧ p.Prime ∧ q.Prime ∧ p + q = n
+
+/-- The shifted-window bound with constant `C`: for consecutive primes `3 ≤ r < s` and every odd
+offset `3 ≤ c ≤ s - r + 1` of the layer they expose, some step `k ≤ C · (log r)²` with
+`k ≤ r - c` makes both `r - k` and `c + k` prime. -/
+@[expose] public def Submission.ShiftedWindowBound (C : ℝ) : Prop :=
+  ∀ r s c : ℕ, 3 ≤ r → r.Prime → s.Prime → r < s → (∀ t : ℕ, t.Prime → r < t → s ≤ t) →
+    3 ≤ c → c ≤ s - r + 1 → c % 2 = 1 →
+      ∃ k : ℕ, (k : ℝ) ≤ C * Real.log r ^ 2 ∧ k ≤ r - c ∧ (r - k).Prime ∧ (c + k).Prime
 
 /-! ## Bridges to the development -/
 
@@ -106,3 +119,33 @@ public theorem Submission.small_gap_layer_covered {r s n : ℕ} (hr : 3 ≤ r) (
   have hs_odd : s % 2 = 1 := Nat.odd_iff.mp (hs.eq_two_or_odd'.resolve_left (by omega))
   exact StructuralWindow.Goldbach.small_gap_exposed_layer_covered hr hrp hrs hr_odd hs_odd hgap
     hsmall hlow hhigh (Nat.even_iff.mp heven)
+
+/-- **The shifted-window bound implies Goldbach.** -/
+public theorem Submission.goldbach_of_shiftedWindowBound {C : ℝ}
+    (h : Submission.ShiftedWindowBound C) :
+    ∀ n : ℕ, 4 ≤ n → Even n → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = n :=
+  StructuralWindow.Goldbach.goldbach_of_shiftedWindowBound h
+
+/-- **The shifted-window bound contains a gap bound.** -/
+public theorem Submission.gap_below_le_of_shiftedWindowBound {C : ℝ}
+    (h : Submission.ShiftedWindowBound C) {r' r s : ℕ} (hr : 3 ≤ r) (hrp : r.Prime)
+    (hs : s.Prime) (hr' : r' < r) (hgap' : ∀ t : ℕ, t.Prime → r' < t → r ≤ t) (hrs : r < s)
+    (hgap : ∀ t : ℕ, t.Prime → r < t → s ≤ t) (h8 : r + 8 ≤ s) :
+    ((r - r' : ℕ) : ℝ) ≤ C * Real.log r ^ 2 :=
+  StructuralWindow.Goldbach.gap_below_le_of_shiftedWindowBound h hr hrp hs hr' hgap' hrs hgap
+    (by omega)
+
+/-- **No uniform depth.** -/
+public theorem Submission.no_uniform_depth (K n : ℕ) :
+    ∃ r : ℕ, n < r ∧ r.Prime ∧ (∀ t : ℕ, t.Prime → r < t → r + 8 ≤ t) ∧
+      ∀ k : ℕ, k ≤ K → ¬ ((r - k).Prime ∧ (9 + k).Prime) := by
+  obtain ⟨r, hrn, hrp, hgap, hk⟩ :=
+    StructuralWindow.Goldbach.exists_layer_without_witness_below K n
+  exact ⟨r, hrn, hrp, hgap, fun k hkK => hk k hkK⟩
+
+/-- **Goldbach in residue form.** -/
+public theorem Submission.goldbach_rep_iff_residue (n : ℕ) :
+    (∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = n) ↔
+      (∃ q : ℕ, q.Prime ∧ q ≤ n ∧ n < 2 * q ∧ (n % q).Prime) ∨
+        (∃ q : ℕ, q.Prime ∧ 2 * q = n) :=
+  StructuralWindow.Goldbach.hasGoldbachRep_iff_residue n
