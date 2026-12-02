@@ -37,7 +37,24 @@ lemma small_window_oracle :
     ∀ n < 512, 2 < n → ∃ p < 1024, n < p ∧ p ≤ 2 * n ∧ Nat.Prime p := by
   have hchain : ∀ n < 512, 2 < n →
       ∃ p ∈ ([3, 5, 7, 13, 23, 43, 83, 163, 317, 631] : List ℕ), n < p ∧ p ≤ 2 * n := by
-    decide +kernel
+    intro n hn h2
+    by_cases h5 : n < 5
+    · exact ⟨5, by simp, by omega, by omega⟩
+    by_cases h7 : n < 7
+    · exact ⟨7, by simp, by omega, by omega⟩
+    by_cases h13 : n < 13
+    · exact ⟨13, by simp, by omega, by omega⟩
+    by_cases h23 : n < 23
+    · exact ⟨23, by simp, by omega, by omega⟩
+    by_cases h43 : n < 43
+    · exact ⟨43, by simp, by omega, by omega⟩
+    by_cases h83 : n < 83
+    · exact ⟨83, by simp, by omega, by omega⟩
+    by_cases h163 : n < 163
+    · exact ⟨163, by simp, by omega, by omega⟩
+    by_cases h317 : n < 317
+    · exact ⟨317, by simp, by omega, by omega⟩
+    exact ⟨631, by simp, by omega, by omega⟩
   have hprimes : ∀ p ∈ ([3, 5, 7, 13, 23, 43, 83, 163, 317, 631] : List ℕ), Nat.Prime p := by
     intro p hp
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hp

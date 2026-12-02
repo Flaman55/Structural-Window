@@ -45,13 +45,30 @@ theorem force_of_core {M g : ℕ} (hg : g < M)
   have hmod : (a + i) % M = (a % M + i) % M := by rw [Nat.add_mod, hi']
   rw [hmod]; exact hcop
 
+/-- A bounded statement split into chunks of length `c`, each chunk checked on its own. -/
+theorem forall_lt_of_chunks {P : ℕ → Prop} (c m : ℕ) (h : ∀ j < m, ∀ r < c, P (j * c + r)) :
+    ∀ r < m * c, P r := by
+  intro r hr
+  have hc : 0 < c := by
+    rcases Nat.eq_zero_or_pos c with h0 | h0
+    · simp [h0] at hr
+    · exact h0
+  have hj : r / c < m := by
+    rw [Nat.div_lt_iff_lt_mul hc]; exact hr
+  have := h (r / c) hj (r % c) (Nat.mod_lt _ hc)
+  rwa [mul_comm, Nat.div_add_mod] at this
+
 -- Residue-level Jacobsthal cores (decidable): g(6)=4, g(30)=6, g(210)=10, g(2310)=14.
 theorem core_6 : ∀ r < 6, ∃ i ∈ Finset.Icc 1 4, Nat.Coprime 6 ((r + i) % 6) := by decide +kernel
 theorem core_30 : ∀ r < 30, ∃ i ∈ Finset.Icc 1 6, Nat.Coprime 30 ((r + i) % 30) := by decide +kernel
 theorem core_210 : ∀ r < 210, ∃ i ∈ Finset.Icc 1 10, Nat.Coprime 210 ((r + i) % 210) := by
   decide +kernel
 theorem core_2310 : ∀ r < 2310, ∃ i ∈ Finset.Icc 1 14, Nat.Coprime 2310 ((r + i) % 2310) := by
-  decide +kernel
+  have h := forall_lt_of_chunks (P := fun r => ∃ i ∈ Finset.Icc 1 14,
+    Nat.Coprime 2310 ((r + i) % 2310)) 210 11 (by
+      intro j hj
+      interval_cases j <;> decide +kernel)
+  simpa using h
 
 -- Structural forcing per anchor: every window of width g(M) contains an M-coprime.
 theorem force_6 (a : ℕ) : ∃ n ∈ Finset.Ioc a (a + 4), Nat.Coprime 6 n :=
